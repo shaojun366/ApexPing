@@ -2,6 +2,8 @@
 
 把 Apex 的信号轮盘带到 Windows 桌面。本机离线运行，支持透明置顶信号、音效、图片表情、F2 徽章投掷、小水怪桌宠和系统托盘。
 
+[版本历史与原版日期](CHANGELOG.md) · [完整运行包下载](https://github.com/shaojun366/ApexPing/releases)
+
 ![ApexPing 界面](docs/settings.png)
 
 ## 运行
