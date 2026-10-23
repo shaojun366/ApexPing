@@ -1,0 +1,10 @@
+build/
+dist/
+.test-data/
+*.user
+*.suo
+obj/
+bin/
+/voice-packs/
+/badge-assets/
+/pet-assets/
