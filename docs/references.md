@@ -43,3 +43,12 @@
 - `hspray_epic_v25_rankedplayer_s29_predator_01_sknp`，颜色贴图 GUID `A7F68B93139F28F9`
 
 本地 `badge-assets/manifest.json` 记录导出图像 SHA-256；构建后位于 `badges/manifest.json`。这些本机游戏素材不提交到源码，也不属于项目 MIT 代码许可证。F2 轻按 / 长按轮盘和桌面投影动画是本项目的适配实现，不宣称是游戏原生动画或影响游戏内装备。
+
+
+## 小水怪素材
+
+小水怪采用本机游戏 `mdl/props/nessie/nessie.rmdl`（GUID `6660c7accdde273e`），通过 RSX 2.4.0 导出 LOD0 CAST。模型包含 1,131 个顶点、1,856 个三角形，转换为轻量 NPET v1 二进制网格，保留位置、法线、UV 和用于头颈 / 脚蹼运动的骨骼权重。
+
+颜色贴图为 `charm_apex_theme_v20_meltdown_nessie_plush01_mn_col.png`，原样复制，未重绘或修改。模型归一化为 Y 轴向上、脚底为零的坐标；桌面程序使用 WPF 3D 渲染和程序动画，不声称这些待机 / 走动动作是原生游戏动画。来源和输出校验值见本地 `pet-assets/nessie/manifest.json`，构建后为 `pets/nessie/manifest.json`。
+
+游戏文件只读，模型与贴图不提交到源码，也不属于项目 MIT 代码许可证。素材缺失时，程序采用自带的简化矢量小水怪。
