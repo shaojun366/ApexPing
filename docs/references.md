@@ -1,0 +1,35 @@
+# ApexPing 视觉与行为依据
+
+核对日期：2026-10-18。
+
+## 官方参考
+
+- [Apex Legends: Arsenal Patch Notes — Ping System Updates](https://www.ea.com/technology/news/arsenal-patch-notes)
+- [同一公告的 EA 官方论坛版本](https://forums.ea.com/blog/apex-legends-game-info-hub-en/apex-legends%E2%84%A2-arsenal-patch-notes/9466273)
+- [EA 官方轮盘图片](https://media.contentapi.ea.com/content/dam/apex-legends/common/articles/arsenal-patch-notes/apex-legends-arsenal-patch-notes-asset-05.png.adapt.1920w.png)
+
+该公告确认默认轮盘加入 Avoid Area、Enemy Audio 和 Regroup。图片标出了完整八向位置。实现以该图作为可核验的基准，而非未经核实地声称与 2026 年当前客户端每一处细节一致。
+
+## 视觉对应
+
+| 信号 | 参考造型 | 本项目实现 |
+| --- | --- | --- |
+| Avoid | 橙黄色实心叉号 | 对角实心叉号 |
+| Enemy Audio | 红色竖条声波 | 红色对称音频柱 |
+| Looting | 橙黄色打开的补给箱 | 打开的箱体及向上物资形状 |
+| Attack | 红色三向进攻箭头 | 中心向上箭头及侧向分支 |
+| Regroup | 橙黄色指向地面圆环的箭头 | 向下箭头和地面圆环 |
+| Defend | 橙黄色盾牌与地面圆环 | 双层盾牌和地面圆环 |
+| Watching | 橙黄色眼睛及上下三角 | 眼形镂空和上下三角 |
+| Enemy Activity | 红色活动人物 | 奔跑人物剪影 |
+
+轮盘采用细圆环、大中心区、半透明环带和细径向分隔线；避免早期原型的独立彩色卡片式扇区。屏幕信号使用图标、细引线和地面小环，而非通用地图水滴图钉。
+
+这些图标由代码重绘，有细节差异，不是游戏提取素材。中文文案是本项目对官方英文标签的翻译，不保证与特定地区客户端的翻译完全相同。默认提示音为合成 WAV。
+
+## 桌面适配
+
+- 轮盘在鼠标按下位置呼出，不锁定鼠标，也不把鼠标强制移回屏幕中心。
+- 单击标记位置，双击标记敌人；没有游戏场景和物体识别能力。
+- 没有物品请求、英雄语音、倒地轮盘、跳伞轮盘、地图上下文信号或多人同步。
+- 只实现本次确认的本机信号和图片表情范围。
