@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows.Media;
@@ -9,6 +10,8 @@ using ApexPing;
 
 class AudioTests
 {
+    [DllImport("winmm.dll")]
+    static extern uint waveOutGetNumDevs();
     // Simulates a graph that resets its native volume on Open while managed setters
     // still cache the previous value. This reproduces the first-play failure mode.
     sealed class Output : IAudioOutput
@@ -121,7 +124,13 @@ class AudioTests
         timer.Start(); Dispatcher.PushFrame(frame); timer.Stop();
         Check(condition(),label);
     }
-    static void RealWpf(string folder) {
+    static bool RealWpf(string folder) {
+        // WPF needs an audio renderer even for a silent WAV. Hosted Windows
+        // machines can have no output devices; all simulated tests still run.
+        if(waveOutGetNumDevs()==0) {
+            Console.WriteLine("SKIP: real WPF playback (Windows reports no audio output devices)");
+            return false;
+        }
         string a=Path.Combine(folder,"silent-a.wav"), b=Path.Combine(folder,"silent-b.wav");
         Silence(a); Silence(b);
         var settings=new Settings { Volume=.08 };
@@ -132,14 +141,14 @@ class AudioTests
             bool opened=false; first.MediaOpened+=delegate { opened=true; };
             settings.Volume=.04; audio.ApplyVolume();
             PumpUntil(()=>opened || audio.LastError!=null,"real WPF opened first WAV");
-            Check(audio.LastError==null && !first.IsMuted && Near(first.Volume,.04),"real WPF open applies latest volume before playback");
+            Check(audio.LastError==null && !first.IsMuted && Near(first.Volume,.04),"real WPF open applies latest volume before playback; LastError="+(audio.LastError ?? "<none>"));
             audio.Play(0);
             Check(object.ReferenceEquals(first,audio.CurrentPlayer) && Near(first.Volume,.04),"real WPF repeat retains gain and player");
             audio.Play(1); var second=audio.CurrentPlayer;
             Check(!object.ReferenceEquals(first,second) && second.IsMuted,"real WPF new file gets separate muted output");
             opened=false; second.MediaOpened+=delegate { opened=true; };
             PumpUntil(()=>opened || audio.LastError!=null,"real WPF opened second WAV");
-            Check(audio.LastError==null && !second.IsMuted && Near(second.Volume,.04),"real WPF new file starts at chosen gain");
+            Check(audio.LastError==null && !second.IsMuted && Near(second.Volume,.04),"real WPF new file starts at chosen gain; LastError="+(audio.LastError ?? "<none>"));
             audio.Play(1);
             Check(Near(second.Volume,.04),"real WPF repeat second file retains gain");
             settings.Volume=.01; audio.ApplyVolume();
@@ -161,16 +170,18 @@ class AudioTests
             Check(retry!=null && !object.ReferenceEquals(pending,retry) && retry.IsMuted,"real WPF replay after cancelled load creates a fresh muted output");
             opened=false; retry.MediaOpened+=delegate { opened=true; };
             PumpUntil(()=>opened || audio.LastError!=null,"real WPF cancelled file can reopen");
-            Check(audio.LastError==null && !retry.IsMuted && Near(retry.Volume,.08),"real WPF replay after cancellation uses chosen gain");
+            Check(audio.LastError==null && !retry.IsMuted && Near(retry.Volume,.08),"real WPF replay after cancellation uses chosen gain; LastError="+(audio.LastError ?? "<none>"));
         }
+        return true;
     }
     [STAThread]
     static int Main(string[] args) {
         try {
             string folder=Path.Combine(Path.GetFullPath(args[0]),Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
-            Lifecycle(folder); RealWpf(folder);
-            Console.WriteLine("PASS: "+checks+" audio checks (first/repeat gain, rapid switching, cancellation, live volume, real silent WPF playback)");
+            Lifecycle(folder);
+            bool realWpf=RealWpf(folder);
+            Console.WriteLine("PASS: "+checks+" audio checks (first/repeat gain, rapid switching, cancellation, live volume; real WPF "+(realWpf ? "passed" : "skipped: no output device")+")");
             return 0;
         } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }
