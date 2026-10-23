@@ -6,7 +6,7 @@
 
 ## 运行
 
-解压 `ApexPing-0.4.0-win-x64.zip`，双击 `ApexPing.exe`。开发目录中的程序位于 `dist\ApexPing\ApexPing.exe`。
+解压 `ApexPing-0.5.0-win-x64.zip`，双击 `ApexPing.exe`。开发目录中的程序位于 `dist\ApexPing-0.5.0\ApexPing.exe`。
 
 - Windows 10 / 11，64 位；需要 .NET Framework 4.8（较新的 Windows 系统一般已内置）。
 - 不需要 Node.js、Python、管理员权限或联网。
@@ -65,16 +65,16 @@
 
 ![小水怪设置](docs/pet-settings.png)
 
-0.4.0 加入 **Nessie 小水怪**，默认显示在当前屏幕右下角。当前本地包使用从本机游戏提取的绿色绒布原模型与原贴图，待机、走动、爱心和喂鱼回应由桌面程序实现。
+0.5.0 将 **Nessie 小水怪**改成 2D 贴纸风，默认显示在当前屏幕右下角。提供经典绿、海洋蓝、樱花粉、金冠、夜空紫五款本项目绘制的皮肤；走动、待机、爱心和喂鱼回应保留。
 
 - **拖动**：按住小水怪移动，松开后保存位置；多屏坐标、屏幕边界和任务栏工作区域会自动适配。
 - **单击**：摸摸头，小水怪轻跳并冒出爱心。
-- **右键**：摸摸头、喂小鱼、切换走动、召回到右下角或隐藏。
-- **桌面宠物设置页**：显示 / 隐藏、开启 / 关闭走动、调节 0.6～1.8 倍大小，以及互动和召回。
+- **右键**：摸摸头、喂小鱼、切换皮肤和走动、召回到右下角或隐藏。
+- **桌面宠物设置页**：显示 / 隐藏、切换皮肤、开启 / 关闭走动、调节 0.6～1.8 倍大小，以及互动和召回。皮肤即时生效并自动保存。
 - **待机**：开启走动时偶尔在附近短距离移动；鼠标悬停时停下，方便点击。关闭走动后留在原地，约 30 秒不互动会打瞌睡。
 - **避让**：暂停 ApexPing 时一起隐藏；跟随全屏自动暂停设置，离开全屏后恢复。透明区域不接收宠物点击，显示与拖动不主动激活桌宠窗口。
 - **托盘**：右键托盘图标 →「显示小水怪」也可开关。关闭设置窗口仍保持桌宠，退出 ApexPing 会一起关闭。
-- **素材**：模型和贴图在程序旁的 `pets/nessie`。请随程序一起保留；缺失或损坏时使用简化形象。源码不包含本机提取的游戏素材，运行时无需安装游戏或联网。
+- **素材**：2D 贴纸由程序中的矢量图形绘制，运行时无需游戏素材、安装游戏或联网。此前提取的 3D 模型仍保留在本地开发目录，但不会随新版发布。
 
 ## 表情、声音和设置
 
@@ -110,12 +110,12 @@
 .\build.ps1 -Test -Package
 ```
 
-使用 Windows 的 .NET Framework C# 编译器，**无需下载 NuGet 包或安装 .NET SDK**。若本地存在 `voice-packs/all-legends-zh-CN/catalog.json`，构建时会一并复制该语音库到程序旁的 `voice-packs` 文件夹；没有语音库也可以构建运行，使用内置提示音或自行导入 WAV。若存在 `badge-assets`，构建会复制到输出目录的 `badges`；`pet-assets` 则复制到 `pets`。没有这些本地素材时，徽章和桌宠使用简化矢量形象。输出：
+使用 Windows 的 .NET Framework C# 编译器，**无需下载 NuGet 包或安装 .NET SDK**。若本地存在 `voice-packs/all-legends-zh-CN/catalog.json`，构建时会一并复制该语音库到程序旁的 `voice-packs` 文件夹；没有语音库也可以构建运行，使用内置提示音或自行导入 WAV。若存在 `badge-assets`，构建会复制到输出目录的 `badges`。2D 小水怪内置于程序。输出：
 
 ```text
-dist/ApexPing/ApexPing.exe
-dist/ApexPing/ApexPing.exe.config
-dist/ApexPing-0.4.0-win-x64.zip
+dist/ApexPing-0.5.0/ApexPing.exe
+dist/ApexPing-0.5.0/ApexPing.exe.config
+dist/ApexPing-0.5.0-win-x64.zip
 ```
 
 `.\run.ps1` 会在首次运行前自动构建。也可以通过 Visual Studio 打开 `src\ApexPing.csproj`（需要 .NET Framework 4.8 开发组件）。
@@ -143,7 +143,7 @@ src/Native.cs          Win32 接口
 src/Overlay.cs         多屏透明窗口、动画、单击 / 双击发送
 src/Artwork.cs         图标、轮盘绘制和图片读取
 src/BadgeArtwork.cs    徽章贴图、三向轮盘和全息投掷绘制
-src/PetArtwork.cs      小水怪原模型加载、3D 动画和简化形象
+src/PetArtwork.cs      小水怪 2D 贴纸、皮肤和动画
 src/PetLogic.cs        桌宠行为和多屏位置计算
 src/DesktopPet.cs      桌宠透明窗口、拖动、右键互动和生命周期
 src/SettingsWindow.cs  中文设置界面

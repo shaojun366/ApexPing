@@ -1,33 +1,33 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "record_kind": "historical_binary_archive_metadata",
-  "original_executable_timestamp": "2026-10-21T00:07:36+08:00",
-  "original_pe_build_timestamp": "2026-10-21T00:07:36+08:00",
-  "original_zip_last_write_timestamp": "2026-10-21T00:07:39.6709392+08:00",
+  "original_executable_timestamp": "2026-10-21T20:21:14+08:00",
+  "original_pe_build_timestamp": "2026-10-21T20:21:15+08:00",
+  "original_zip_last_write_timestamp": "2026-10-21T20:21:40.7440606+08:00",
   "timezone": "Asia/Shanghai",
   "timestamp_basis": "ApexPing.exe ZIP entry timestamp, cross-checked with PE COFF build timestamp (within one second)",
   "imported_at": "2026-10-24T01:39:51+08:00",
-  "assembly_version": "0.4.0.0",
+  "assembly_version": "0.5.0.0",
   "historical_source_included": false,
   "archive": {
-    "file_name": "ApexPing-0.4.0-win-x64.zip",
-    "size_bytes": 47325449,
-    "sha256": "13223be6ca4d2719f031ebc15de02d20a3a8406646625fee8dd3add25dc49c06",
-    "release_url": "https://github.com/shaojun366/ApexPing/releases/tag/v0.4.0"
+    "file_name": "ApexPing-0.5.0-win-x64.zip",
+    "size_bytes": 47126172,
+    "sha256": "e26f7d898cfbb9a13f48fa1b35e922e1cb86f94ecaf1055038a993b7944dc156",
+    "release_url": "https://github.com/shaojun366/ApexPing/releases/tag/v0.5.0"
   },
   "changes": [
-    "首次加入原模型 3D Nessie 小水怪桌宠，提供拖动、摸头、喂鱼、待机走动和睡觉。",
-    "新增桌宠设置、大小调整、位置记忆、透明区域穿透、全屏避让、隐藏和召回。"
+    "小水怪切换为程序绘制的 2D 贴纸风，新增经典绿、海洋蓝、樱花粉、金冠、夜空紫五款皮肤。",
+    "保留走动、拖动、待机、摸头爱心和喂鱼，支持设置页与右键即时换肤；本版运行包不包含 3D 模型。"
   ],
   "name_revision_date": "2026-10-27",
   "binary_content_unchanged": true,
-  "original_archive_size_bytes": 47491726,
-  "original_archive_sha256": "c77ce5b9f02a2683a517a87c4b633d614a00bdcbf6e46d2c2cf72ef8f0286832",
+  "original_archive_size_bytes": 47292683,
+  "original_archive_sha256": "e8ecaae9aefc9c43c2dbde7f45d1d7cf62a8628af58fc38d24552eba3d748510",
   "renamed_archive": {
-    "fileName": "ApexPing-0.4.0-win-x64.zip",
-    "sizeBytes": 47325449,
-    "sha256": "13223be6ca4d2719f031ebc15de02d20a3a8406646625fee8dd3add25dc49c06",
-    "originalSizeBytes": 47491726,
-    "originalSha256": "c77ce5b9f02a2683a517a87c4b633d614a00bdcbf6e46d2c2cf72ef8f0286832"
+    "fileName": "ApexPing-0.5.0-win-x64.zip",
+    "sizeBytes": 47126172,
+    "sha256": "e26f7d898cfbb9a13f48fa1b35e922e1cb86f94ecaf1055038a993b7944dc156",
+    "originalSizeBytes": 47292683,
+    "originalSha256": "e8ecaae9aefc9c43c2dbde7f45d1d7cf62a8628af58fc38d24552eba3d748510"
   }
 }
