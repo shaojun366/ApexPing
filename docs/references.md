@@ -31,5 +31,15 @@
 
 - 轮盘在鼠标按下位置呼出，不锁定鼠标，也不把鼠标强制移回屏幕中心。
 - 单击标记位置，双击标记敌人；没有游戏场景和物体识别能力。
-- 没有物品请求、英雄语音、倒地轮盘、跳伞轮盘、地图上下文信号或多人同步。
-- 只实现本次确认的本机信号和图片表情范围。
+- 没有物品请求、倒地轮盘、跳伞轮盘、地图上下文信号或多人同步。
+- 支持本机信号、中文角色语音、图片表情和徽章投掷。
+
+## 徽章素材（2026-10-20）
+
+从本机 Apex Legends 的 `common.rpak` / `common(01).rpak` 读取 S29 全息喷漆材质，通过 RSX 2.4.0 定向导出颜色贴图，原样保留 PNG 像素和透明通道。素材来自以下材质：
+
+- `hspray_epic_v25_rankedplayer_s29_rookie_01_sknp`，颜色贴图 GUID `1D277C6726BE070D`
+- `hspray_epic_v25_rankedplayer_s29_master_01_sknp`，颜色贴图 GUID `0299A944F7A578B6`
+- `hspray_epic_v25_rankedplayer_s29_predator_01_sknp`，颜色贴图 GUID `A7F68B93139F28F9`
+
+本地 `badge-assets/manifest.json` 记录导出图像 SHA-256；构建后位于 `badges/manifest.json`。这些本机游戏素材不提交到源码，也不属于项目 MIT 代码许可证。F2 轻按 / 长按轮盘和桌面投影动画是本项目的适配实现，不宣称是游戏原生动画或影响游戏内装备。

@@ -1,33 +1,33 @@
 {
-  "version": "0.2.1",
+  "version": "0.3.0",
   "record_kind": "historical_binary_archive_metadata",
-  "original_executable_timestamp": "2026-10-19T19:42:34+08:00",
-  "original_pe_build_timestamp": "2026-10-19T19:42:35+08:00",
-  "original_zip_last_write_timestamp": "2026-10-19T19:42:39.0583301+08:00",
+  "original_executable_timestamp": "2026-10-20T16:21:08+08:00",
+  "original_pe_build_timestamp": "2026-10-20T16:21:07+08:00",
+  "original_zip_last_write_timestamp": "2026-10-20T16:21:10.4373822+08:00",
   "timezone": "Asia/Shanghai",
   "timestamp_basis": "ApexPing.exe ZIP entry timestamp, cross-checked with PE COFF build timestamp (within one second)",
   "imported_at": "2026-10-24T01:39:51+08:00",
-  "assembly_version": "0.2.1.0",
+  "assembly_version": "0.3.0.0",
   "historical_source_included": false,
   "archive": {
-    "file_name": "ApexPing-0.2.1-win-x64.zip",
-    "size_bytes": 46426809,
-    "sha256": "0c29416d189adc9efc86714cfd24b7c27cfee78a64d92de00278740da6dedd96",
-    "release_url": "https://github.com/shaojun366/ApexPing/releases/tag/v0.2.1"
+    "file_name": "ApexPing-0.3.0-win-x64.zip",
+    "size_bytes": 47023903,
+    "sha256": "e8702d0e3cdf32c855159aef2fcc960622eb00055c0bdf51e88051482ccf04a6",
+    "release_url": "https://github.com/shaojun366/ApexPing/releases/tag/v0.3.0"
   },
   "changes": [
-    "修复同一语音首次播放过响：静音加载，加载完成后重新应用音量再播放。",
-    "音量滑块即时影响正在播放的声音，快速切换时取消旧文件待播放请求。"
+    "新增 F2 徽章投掷：轻按投掷当前徽章，长按选择菜鸟、大师或猎杀。",
+    "支持记住上次选择、F3 重绑、取消、边缘避让和全息投影动画。"
   ],
   "name_revision_date": "2026-10-27",
   "binary_content_unchanged": true,
-  "original_archive_size_bytes": 46589742,
-  "original_archive_sha256": "c48d4f6e41f815422195d6849f9a2fb974486a929255daeff3019045c5226d60",
+  "original_archive_size_bytes": 47189198,
+  "original_archive_sha256": "3eca4d7f5a5a8919ff1d7e3c7dca49cb6eadca3062bb41d7692c88456d177769",
   "renamed_archive": {
-    "fileName": "ApexPing-0.2.1-win-x64.zip",
-    "sizeBytes": 46426809,
-    "sha256": "0c29416d189adc9efc86714cfd24b7c27cfee78a64d92de00278740da6dedd96",
-    "originalSizeBytes": 46589742,
-    "originalSha256": "c48d4f6e41f815422195d6849f9a2fb974486a929255daeff3019045c5226d60"
+    "fileName": "ApexPing-0.3.0-win-x64.zip",
+    "sizeBytes": 47023903,
+    "sha256": "e8702d0e3cdf32c855159aef2fcc960622eb00055c0bdf51e88051482ccf04a6",
+    "originalSizeBytes": 47189198,
+    "originalSha256": "3eca4d7f5a5a8919ff1d7e3c7dca49cb6eadca3062bb41d7692c88456d177769"
   }
 }
