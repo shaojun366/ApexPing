@@ -1,34 +1,33 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "record_kind": "historical_binary_archive_metadata",
-  "original_executable_timestamp": "2026-10-22T11:51:32+08:00",
-  "original_pe_build_timestamp": "2026-10-22T11:51:32+08:00",
-  "original_zip_last_write_timestamp": "2026-10-22T11:52:14.7219168+08:00",
+  "original_executable_timestamp": "2026-10-22T21:18:30+08:00",
+  "original_pe_build_timestamp": "2026-10-22T21:18:31+08:00",
+  "original_zip_last_write_timestamp": "2026-10-22T21:19:44.0980278+08:00",
   "timezone": "Asia/Shanghai",
   "timestamp_basis": "ApexPing.exe ZIP entry timestamp, cross-checked with PE COFF build timestamp (within one second)",
   "imported_at": "2026-10-24T01:39:51+08:00",
-  "assembly_version": "0.6.0.0",
+  "assembly_version": "0.7.0.0",
   "historical_source_included": false,
   "archive": {
-    "file_name": "ApexPing-0.6.0-win-x64.zip",
-    "size_bytes": 49599620,
-    "sha256": "36bb3156a74d270ffd9bfba4950ee0c17ffbb2ebf87a0cfe454dde3e22d954bf",
-    "release_url": "https://github.com/shaojun366/ApexPing/releases/tag/v0.6.0"
+    "file_name": "ApexPing-0.7.0-win-x64.zip",
+    "size_bytes": 49911374,
+    "sha256": "6cc58ae20701cd9ccd22787ee5d069093343d81a24392d00fb4f8a3f9772e636",
+    "release_url": "https://github.com/shaojun366/ApexPing/releases/tag/v0.7.0"
   },
   "changes": [
-    "改用按 INFOLENS 官方参考图整理的四款换装贴纸：经典绿、星星披风、音乐小丑、赤甲武士。",
-    "徽章新增独立显示时长：2.5 秒、10 秒、1 分钟、5 分钟、10 分钟和永久，以及单独清除徽章。",
-    "新增缓慢跟随鼠标、桌面文件移入回收站时吃纸片并归位的可选回应。"
+    "恢复 3D 小水怪，与四款 2D 换装贴纸共存，并可随时切换模式。",
+    "增强 3D 权重动作和 2D 网格动画，加入招手、跳舞及八种状态动作；不是 Live2D Cubism 模型。"
   ],
   "name_revision_date": "2026-10-27",
   "binary_content_unchanged": true,
-  "original_archive_size_bytes": 49778111,
-  "original_archive_sha256": "e7f5ea7fbae8cb8167740bae3d0de1624ab4a6714b123da11436a08f691dee78",
+  "original_archive_size_bytes": 50090745,
+  "original_archive_sha256": "a4a170dc2a60ed31278b7430d81014db96b59abc871e5a1931f4099f3dee27fa",
   "renamed_archive": {
-    "fileName": "ApexPing-0.6.0-win-x64.zip",
-    "sizeBytes": 49599620,
-    "sha256": "36bb3156a74d270ffd9bfba4950ee0c17ffbb2ebf87a0cfe454dde3e22d954bf",
-    "originalSizeBytes": 49778111,
-    "originalSha256": "e7f5ea7fbae8cb8167740bae3d0de1624ab4a6714b123da11436a08f691dee78"
+    "fileName": "ApexPing-0.7.0-win-x64.zip",
+    "sizeBytes": 49911374,
+    "sha256": "6cc58ae20701cd9ccd22787ee5d069093343d81a24392d00fb4f8a3f9772e636",
+    "originalSizeBytes": 50090745,
+    "originalSha256": "a4a170dc2a60ed31278b7430d81014db96b59abc871e5a1931f4099f3dee27fa"
   }
 }

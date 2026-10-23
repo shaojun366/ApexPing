@@ -6,7 +6,7 @@
 
 ## 运行
 
-解压 `ApexPing-0.6.0-win-x64.zip`，双击 `ApexPing.exe`。开发目录中的程序位于 `dist\ApexPing-0.6.0\ApexPing.exe`。升级前先从托盘退出旧版。
+解压 `ApexPing-0.7.0-win-x64.zip`，双击 `ApexPing.exe`。开发目录中的程序位于 `dist\ApexPing-0.7.0\ApexPing.exe`。升级前先从托盘退出旧版。
 
 - Windows 10 / 11，64 位；需要 .NET Framework 4.8（较新的 Windows 系统一般已内置）。
 - 不需要 Node.js、Python、管理员权限或联网。
@@ -67,19 +67,24 @@
 
 ![小水怪设置](docs/pet-settings.png)
 
-0.6.0 使用按选定的 INFOLENS 官方换装贴纸参考图，经 imagegen 整理的透明图片：**经典绿、星星披风、音乐小丑、赤甲武士**。这些是本项目整理版本，并非官方发布的透明素材包；来源、制作提示词见 `pet-assets/stickers`。默认显示在当前屏幕右下角，旧版纯换色皮肤会回到经典绿。
+0.7.0 恢复旧版 **3D 小水怪**，与 **2D 换装贴纸**共存。在桌宠页「显示模式」或右键菜单随时切换。升级时默认恢复 3D，保留已有位置、大小、跟随设置及选中的 2D 皮肤；之后会记住选择的模式。
+
+3D 使用本机此前提取的原模型与贴图，头颈、四个鳍脚按权重联动，并增加尾巴摆动。2D 保留经典绿、星星披风、音乐小丑、赤甲武士，使用连续纹理网格驱动局部抬头、点头与鳍部摆动，四款分别设置动作区域。两种模式支持呼吸、走动、睡觉、拖动、开心、吃东西、招手和跳舞。
+
+这些是本项目的骨骼权重 / 网格程序动画，**没有集成 Live2D Cubism SDK，也不是 `.moc3` 模型**。正式 Cubism 模型还需要部件分层、参数和变形器制作。2D 图片是按选定的 INFOLENS 官方贴纸参考图经 imagegen 整理的版本，并非官方发布的透明素材；来源及制作记录见 `pet-assets/stickers`。
 
 - **拖动**：按住小水怪移动，松开后保存位置；多屏坐标、屏幕边界和任务栏工作区域会自动适配。
 - **单击**：摸摸头，小水怪轻跳并冒出爱心。
-- **右键**：摸摸头、喂小鱼、切换皮肤、走动、跟随和文件回应，以及召回到右下角或隐藏。
-- **桌面宠物设置页**：显示 / 隐藏、切换皮肤、开启 / 关闭走动和跟随、调节 0.6～1.8 倍大小，以及互动和召回。皮肤即时生效并自动保存。
+- **右键**：摸摸头、喂小鱼、招招手、跳个舞，切换 3D / 2D、贴纸皮肤、走动、跟随和文件回应，以及召回到右下角或隐藏。
+- **桌面宠物设置页**：显示 / 隐藏、切换模式及 2D 皮肤、开启 / 关闭走动和跟随、调节 0.6～1.8 倍大小，以及互动和召回。选择即时生效并自动保存。
+- **主动动作**：「招招手」约 3 秒，「跳个舞」约 4.5 秒，结束后恢复原有跟随或闲逛。吃纸片中开始新动作会先回原位；拖动优先于动作。
 - **慢慢跟随鼠标**：默认关闭，开启后在当前显示器内以约 64 个逻辑像素 / 秒朝鼠标走，靠近后停下；悬停、拖动或菜单打开时停下。拖动可换到另一块显示器。
 - **删除文件回应**：默认关闭。在桌面或资源管理器处于前台时，将桌面第一层的文件 / 文件夹移入本机回收站，小水怪会来到鼠标附近，吃纸片后归位；批量删除合并动画，动画中拖走可取消归位。设置页「预览吃纸片」可以直接查看动画，无需删除文件。
 - **回应范围**：使用桌面移除事件和新回收站记录双重匹配，不修改或删除文件。当前位置取自鼠标，并非被删图标的精确位置。Shift + Delete、移出 / 重命名、网络桌面、桌面子文件夹内部删除不触发；回收站目录首次建立时可能漏掉第一次回应。
 - **待机**：开启走动时偶尔在附近短距离移动；鼠标悬停时停下，方便点击。关闭走动后留在原地，约 30 秒不互动会打瞌睡。
 - **避让**：暂停 ApexPing 时一起隐藏；跟随全屏自动暂停设置，离开全屏后恢复。透明区域不接收宠物点击，显示与拖动不主动激活桌宠窗口。
 - **托盘**：右键托盘图标 →「显示小水怪」也可开关。关闭设置窗口仍保持桌宠，退出 ApexPing 会一起关闭。
-- **素材**：透明 PNG 位于程序旁 `pet-assets/stickers`，运行时不需要安装游戏或联网。缺失或损坏时回退到简化绘图；此前的 3D 模型保留在开发目录，不随新版发布。
+- **素材**：透明 PNG 位于程序旁 `pet-assets/stickers`；3D 模型、贴图和来源清单位于 `pets/nessie`。运行时不需要安装游戏或联网。3D 素材缺失时回退到贴纸，贴纸缺失或损坏时回退到简化绘图。
 
 ## 表情、声音和设置
 
@@ -115,12 +120,12 @@
 .\build.ps1 -Test -Package
 ```
 
-使用 Windows 的 .NET Framework C# 编译器，**无需下载 NuGet 包或安装 .NET SDK**。若本地存在 `voice-packs/all-legends-zh-CN/catalog.json`，构建时会一并复制该语音库到程序旁的 `voice-packs` 文件夹；没有语音库也可以构建运行，使用内置提示音或自行导入 WAV。若存在 `badge-assets`，构建会复制到输出目录的 `badges`；`pet-assets/stickers` 也会一并复制。输出：
+使用 Windows 的 .NET Framework C# 编译器，**无需下载 NuGet 包或安装 .NET SDK**。若本地存在 `voice-packs/all-legends-zh-CN/catalog.json`，构建时会一并复制该语音库到程序旁的 `voice-packs` 文件夹；没有语音库也可以构建运行，使用内置提示音或自行导入 WAV。`badge-assets` 复制到输出目录的 `badges`，`pet-assets/stickers` 原样复制，`pet-assets/nessie` 复制到 `pets/nessie`。输出：
 
 ```text
-dist/ApexPing-0.6.0/ApexPing.exe
-dist/ApexPing-0.6.0/ApexPing.exe.config
-dist/ApexPing-0.6.0-win-x64.zip
+dist/ApexPing-0.7.0/ApexPing.exe
+dist/ApexPing-0.7.0/ApexPing.exe.config
+dist/ApexPing-0.7.0-win-x64.zip
 ```
 
 `.\run.ps1` 会在首次运行前自动构建。也可以通过 Visual Studio 打开 `src\ApexPing.csproj`（需要 .NET Framework 4.8 开发组件）。
@@ -132,12 +137,14 @@ dist/ApexPing-0.6.0-win-x64.zip
 真实桌面自检：
 
 ```powershell
-$process = Start-Process .\dist\ApexPing-0.6.0\ApexPing.exe -ArgumentList '--smoke-test --data-dir .test-data\smoke' -WindowStyle Hidden -PassThru
+$process = Start-Process .\dist\ApexPing-0.7.0\ApexPing.exe -ArgumentList '--smoke-test --data-dir .test-data\smoke' -WindowStyle Hidden -PassThru
 $process.WaitForExit()
 Get-Content .test-data\smoke\smoke-test.txt
 ```
 
-自检实际创建 WPF 窗口、安装原生钩子、检查透明层原生样式和焦点，执行轮盘发送 / 取消 / 暂停 / 双击替换，以及徽章独立计时、永久保留和单独清除。还检查四款贴纸加载 / 切换、透明点击、窗口不激活、跟随 / 文件回应开关、吃纸片预览和归位、喂鱼、右键菜单、位置记忆、大小调节、全屏避让、隐藏和召回，并输出截图。它不替代真实文件回收、鼠标手势、混合 DPI 多屏、音频试听和 OBS 等外部软件的验收。`--data-dir` 用于隔离测试设置；`--tray` 隐藏启动。
+自检实际创建 WPF 窗口、安装原生钩子、检查透明层原生样式和焦点，执行轮盘发送 / 取消 / 暂停 / 双击替换，以及徽章独立计时、永久保留和单独清除。还检查 3D / 2D 模式切换、3D 模型和四款贴纸动作、透明点击、窗口不激活、招手 / 跳舞、跟随 / 文件回应开关、吃纸片被新动作打断后的归位、右键菜单、位置记忆、大小调节、全屏避让、隐藏和召回，并输出截图。它不替代真实文件回收、鼠标手势、混合 DPI 多屏、音频试听和 OBS 等外部软件的验收。`--data-dir` 用于隔离测试设置；`--tray` 隐藏启动。
+
+`PetRigTests` 遍历四款贴纸和八种动作的变形周期，检查网格不翻折、位移范围及变形后的点击反算。存在本机 3D 素材时，`PetModelTests` 还会检查原模型姿态范围、过渡、法线、嘴部投影及真实轮廓命中；不会修改共享原模型。
 
 ## 项目结构
 
@@ -150,6 +157,8 @@ src/Artwork.cs         图标、轮盘绘制和图片读取
 src/BadgeArtwork.cs    徽章贴图、三向轮盘和全息投掷绘制
 src/PetArtwork.cs      小水怪 2D 贴纸、皮肤和动画
 src/PetSprites.cs      透明 PNG 缓存、布局和透明像素点击
+src/PetRig2D.cs        2D 局部纹理网格动作和命中映射
+src/PetModelView.cs    3D 模型显示、权重动作和射线命中
 src/PetLogic.cs        桌宠行为和多屏位置计算
 src/DesktopPet.cs      桌宠透明窗口、拖动、右键互动和生命周期
 src/DesktopFileEvents.cs 桌面与回收站事件监听和关联
@@ -164,6 +173,8 @@ tests/InputTests.cs    输入线程与定时器的持续按住回归检查
 tests/VoicePackTests.cs 角色切换、配置兼容、信号映射和损坏语音包容错
 tests/AudioTests.cs    首播音量、重复播放、快速切换、取消与真实 WPF 静音播放
 tests/PetTests.cs      桌宠位置、DPI、行为、设置兼容与持久化
+tests/PetRigTests.cs   2D 局部网格完整性、位移和点击反算
+tests/PetModelTests.cs 3D 真实模型动作、渲染和命中
 ```
 
 ## 参考与声明
