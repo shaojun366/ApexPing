@@ -1,33 +1,33 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "record_kind": "historical_binary_archive_metadata",
-  "original_executable_timestamp": "2026-10-19T04:09:30+08:00",
-  "original_pe_build_timestamp": "2026-10-19T04:09:31+08:00",
-  "original_zip_last_write_timestamp": "2026-10-19T04:09:32.2833358+08:00",
+  "original_executable_timestamp": "2026-10-19T19:22:20+08:00",
+  "original_pe_build_timestamp": "2026-10-19T19:22:20+08:00",
+  "original_zip_last_write_timestamp": "2026-10-19T19:22:23.5250768+08:00",
   "timezone": "Asia/Shanghai",
   "timestamp_basis": "ApexPing.exe ZIP entry timestamp, cross-checked with PE COFF build timestamp (within one second)",
   "imported_at": "2026-10-24T01:39:51+08:00",
-  "assembly_version": "0.1.0.0",
+  "assembly_version": "0.2.0.0",
   "historical_source_included": false,
   "archive": {
-    "file_name": "ApexPing-0.1.0-win-x64.zip",
-    "size_bytes": 139579,
-    "sha256": "1dd58b545147a0258eec97bbc82c4f8337217914b65ea7213dc04a1aa3090db0",
-    "release_url": "https://github.com/shaojun366/ApexPing/releases/tag/v0.1.0"
+    "file_name": "ApexPing-0.2.0-win-x64.zip",
+    "size_bytes": 46424784,
+    "sha256": "7311c6d92e79b1b875a24602162764f9f69b2c0118468888dfe3df23726490ba",
+    "release_url": "https://github.com/shaojun366/ApexPing/releases/tag/v0.2.0"
   },
   "changes": [
-    "Windows 桌面 Apex 八向信号轮盘，单击中键标记位置、双击报敌，F8 图片表情轮盘。",
-    "支持托盘、快捷键暂停、自定义 WAV、多屏 DPI、配置持久化和 ApexPing 更名迁移；修复长按轮盘瞬间消失。"
+    "新增整套角色语音切换，打包 28 位角色各 10 条中文信号语音，共 280 条。",
+    "支持自定义单项音效、预览、恢复内置提示音，缺失或损坏语音包自动回退。"
   ],
   "name_revision_date": "2026-10-27",
   "binary_content_unchanged": true,
-  "original_archive_size_bytes": 141212,
-  "original_archive_sha256": "a18597517f6b6d2c504247c246880408f6ca4e2c5183da473199ed48191e4b21",
+  "original_archive_size_bytes": 46587785,
+  "original_archive_sha256": "2bee60c9b500d447a39f565a264446f18ae84e93707cf102bac924ba867af7e6",
   "renamed_archive": {
-    "fileName": "ApexPing-0.1.0-win-x64.zip",
-    "sizeBytes": 139579,
-    "sha256": "1dd58b545147a0258eec97bbc82c4f8337217914b65ea7213dc04a1aa3090db0",
-    "originalSizeBytes": 141212,
-    "originalSha256": "a18597517f6b6d2c504247c246880408f6ca4e2c5183da473199ed48191e4b21"
+    "fileName": "ApexPing-0.2.0-win-x64.zip",
+    "sizeBytes": 46424784,
+    "sha256": "7311c6d92e79b1b875a24602162764f9f69b2c0118468888dfe3df23726490ba",
+    "originalSizeBytes": 46587785,
+    "originalSha256": "2bee60c9b500d447a39f565a264446f18ae84e93707cf102bac924ba867af7e6"
   }
 }

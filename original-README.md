@@ -6,7 +6,7 @@
 
 ## 运行
 
-解压 `ApexPing-0.1.0-win-x64.zip`，双击 `ApexPing.exe`。开发目录中的程序位于 `dist\ApexPing\ApexPing.exe`。
+解压 `ApexPing-0.2.0-win-x64.zip`，双击 `ApexPing.exe`。开发目录中的程序位于 `dist\ApexPing\ApexPing.exe`。
 
 - Windows 10 / 11，64 位；需要 .NET Framework 4.8（较新的 Windows 系统一般已内置）。
 - 不需要 Node.js、Python、管理员权限或联网。
@@ -50,11 +50,15 @@
 
 ## 表情、声音和设置
 
+![角色语音设置](docs/voices.png)
+
 - **图片表情**：8 个位置可分别导入 PNG、JPG、BMP、GIF，每张不超过 10 MB。GIF 仅显示首帧；不支持动态表情和 WebP。
-- **声音**：偏好设置中选择信号，然后导入 WAV；音量和静音统一生效。推荐 PCM WAV；损坏或不受系统解码器支持的音频可能无法播放。
+- **角色语音**：偏好设置顶部的「角色语音」可一键切换整套中文语音，包含轮盘 8 项、单击标记与双击报敌，共 10 种信号；立即生效并自动保存。可选择「内置提示音」恢复合成音效。
+- **本机语音库**：当前本地版本附有从本机游戏中文资源提取的 28 位角色语音，共 280 条，格式为 48 kHz / 16 位 / 单声道 PCM WAV。源码仓库不含这些本地游戏素材。
+- **自定义声音**：选择信号后可试听、导入 WAV 或让此项使用提示音。单独修改时会切换至「自定义音效」，其余 9 项保留当前角色的声音；之后切换角色再返回「自定义音效」，仍可恢复这些设置。音量和静音对所有模式统一生效。
 - **显示**：信号大小、轮盘大小、停留时间，以及保留最后一个信号。
 - **行为**：全屏自动暂停默认开启；登录 Windows 时启动默认关闭。
-- **存储**：`%APPDATA%\ApexPing\settings.json`，素材复制到同目录下的 `images` / `sounds`。原素材文件不会修改。替换和恢复默认不会删除旧素材文件。
+- **存储**：`%APPDATA%\ApexPing\settings.json`，自定义素材复制到同目录下的 `images` / `sounds`。整套角色语音从程序旁的 `voice-packs` 读取，请保留该文件夹；缺失或损坏的语音包会跳过或回退到提示音。替换和恢复默认不会删除旧素材文件。
 - **旧版迁移**：首次启动 ApexPing 时，若新目录尚无设置，会从 `%APPDATA%\ApexPing` 复制设置和已导入的图片、声音，并更新素材路径；旧数据保留。已有的登录启动项也会更新。使用 `--data-dir` 时不执行迁移。
 - **故障恢复**：设置写入采用临时文件与原子替换，上一份设置保存为 `.bak`。损坏设置会备份为 `settings.invalid-*.json` 后使用默认值。
 - **卸载**：先关闭登录启动，再从托盘退出，删除程序目录即可。需要清空个人设置时再删除 `%APPDATA%\ApexPing`。
@@ -77,19 +81,19 @@
 .\build.ps1 -Test -Package
 ```
 
-使用 Windows 的 .NET Framework C# 编译器，**无需下载 NuGet 包或安装 .NET SDK**。输出：
+使用 Windows 的 .NET Framework C# 编译器，**无需下载 NuGet 包或安装 .NET SDK**。若本地存在 `voice-packs/all-legends-zh-CN/catalog.json`，构建时会一并复制该语音库到程序旁的 `voice-packs` 文件夹；没有语音库也可以构建运行，使用内置提示音或自行导入 WAV。输出：
 
 ```text
 dist/ApexPing/ApexPing.exe
 dist/ApexPing/ApexPing.exe.config
-dist/ApexPing-0.1.0-win-x64.zip
+dist/ApexPing-0.2.0-win-x64.zip
 ```
 
 `.\run.ps1` 会在首次运行前自动构建。也可以通过 Visual Studio 打开 `src\ApexPing.csproj`（需要 .NET Framework 4.8 开发组件）。
 
 ### 验证
 
-`build.ps1 -Test` 执行核心检查，包含扇区边界、取消、双击判定、配置归一化、损坏文件恢复、原子保存、更名迁移、旧声音设置迁移和导入限制；另运行输入线程与真实定时器的回归检查，覆盖持续按住、松开、取消、暂停和 15 秒超时，约需 20 秒。输入检查直接送入回调，不向其他应用注入按键。
+`build.ps1 -Test` 还会验证角色语音切换、10 种信号映射、选择持久化、单项修改保留其余语音，以及缺失 / 损坏语音包的回退。它执行的核心检查，包含扇区边界、取消、双击判定、配置归一化、损坏文件恢复、原子保存、更名迁移、旧声音设置迁移和导入限制；另运行输入线程与真实定时器的回归检查，覆盖持续按住、松开、取消、暂停和 15 秒超时，约需 20 秒。输入检查直接送入回调，不向其他应用注入按键。
 
 真实桌面自检：
 
@@ -111,10 +115,12 @@ src/Overlay.cs         多屏透明窗口、动画、单击 / 双击发送
 src/Artwork.cs         图标、轮盘绘制和图片读取
 src/SettingsWindow.cs  中文设置界面
 src/AudioService.cs    合成 WAV 和音效播放
+src/VoicePacks.cs      角色语音库、信号映射和自定义音效切换
 src/Program.cs         启动、单实例、快捷键、托盘和生命周期
 src/SmokeTest.cs       真实 WPF / Win32 自检
 tests/CoreTests.cs     不依赖第三方测试框架的核心检查
 tests/InputTests.cs    输入线程与定时器的持续按住回归检查
+tests/VoicePackTests.cs 角色切换、配置兼容、信号映射和损坏语音包容错
 ```
 
 ## 参考与声明
