@@ -1,26 +1,8 @@
 using System;
 using System.IO;
-using System.Windows.Media;
 
 namespace ApexPing
 {
-    internal sealed class WpfAudioOutput : IAudioOutput
-    {
-        internal readonly MediaPlayer Player = new MediaPlayer();
-        public event Action Opened;
-        public event Action<Exception> Failed;
-        public WpfAudioOutput() {
-            Player.MediaOpened+=delegate { if(Opened!=null) Opened(); };
-            Player.MediaFailed+=delegate(object sender,ExceptionEventArgs e) { if(Failed!=null) Failed(e.ErrorException); };
-        }
-        public double Volume { get { return Player.Volume; } set { Player.Volume=value; } }
-        public bool IsMuted { get { return Player.IsMuted; } set { Player.IsMuted=value; } }
-        public void Open(Uri source) { Player.Open(source); }
-        public void Play() { Player.Play(); }
-        public void Stop() { Player.Stop(); }
-        public void Close() { Player.Close(); }
-    }
-
     internal sealed class AudioService : IDisposable
     {
         readonly Settings settings;
@@ -28,12 +10,12 @@ namespace ApexPing
         readonly AudioPlayback playback;
         readonly string[] defaults = new string[10];
         public string LastError { get { return playback.LastError; } }
-        internal MediaPlayer CurrentPlayer {
-            get { var active=playback.CurrentOutput as WpfAudioOutput; return active==null ? null : active.Player; }
+        internal PcmAudioOutput CurrentOutput {
+            get { return playback.CurrentOutput as PcmAudioOutput; }
         }
         public AudioService(Settings settings, string folder, VoicePackLibrary voicePacks) {
             this.settings = settings; this.voicePacks = voicePacks; Directory.CreateDirectory(folder);
-            playback=new AudioPlayback(settings,delegate { return new WpfAudioOutput(); });
+            playback=new AudioPlayback(settings,delegate { return new PcmAudioOutput(); });
             for (int i=0;i<10;i++) { defaults[i] = Path.Combine(folder,"ping-"+i+".wav"); if(!File.Exists(defaults[i])) WriteTone(defaults[i],i); }
         }
         public void Play(int index) {
@@ -42,11 +24,7 @@ namespace ApexPing
         }
         public void ApplyVolume() { playback.ApplyVolume(); }
         public static void ValidateWav(string path) {
-            if (new FileInfo(path).Length > 10*1024*1024) throw new IOException("音效不能超过 10 MB。");
-            using (var r = new BinaryReader(File.OpenRead(path))) {
-                if (new string(r.ReadChars(4)) != "RIFF") throw new IOException("请选择有效的 WAV 音效。");
-                r.ReadInt32(); if (new string(r.ReadChars(4)) != "WAVE") throw new IOException("请选择有效的 WAV 音效。");
-            }
+            PcmWaveData.Load(path);
         }
         static void WriteTone(string path, int kind) {
             const int sampleRate = 22050; int samples = (int)(sampleRate * .28);

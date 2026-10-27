@@ -41,8 +41,10 @@ namespace ApexPing
             if(Silent) { ApplyVolume(); Stop(); return; }
             if(output!=null && string.Equals(sourcePath,path,StringComparison.OrdinalIgnoreCase)) {
                 requested=true;
-                if(ready) { output.Stop(); StartReady(); }
-                else ApplyVolume();
+                try {
+                    if(ready) { output.Stop(); StartReady(); }
+                    else ApplyVolume();
+                } catch(Exception ex) { LastError=ex.Message; Release(); }
                 return;
             }
             Release();
@@ -59,7 +61,7 @@ namespace ApexPing
                 LastError=error.Message; Release();
             };
             try {
-                // Loading may replace the native media graph. No Play is issued until Opened.
+                // Every backend must be initialized with gain before its first Play.
                 next.Volume=0; next.IsMuted=true;
                 next.Open(new Uri(path));
                 ApplyVolume();
@@ -75,8 +77,7 @@ namespace ApexPing
         }
         void SetVolume(bool force) {
             if(output==null) return;
-            // WPF skips unchanged cached volume values. Muting then unmuting after Opened
-            // forces the chosen volume onto the new native graph before its first sample.
+            // Configure gain before starting output, including a synchronously opened PCM file.
             if(!ready || force) output.IsMuted=true;
             output.Volume=Volume;
             if(ready) output.IsMuted=Silent;
@@ -89,8 +90,7 @@ namespace ApexPing
         public void Stop() {
             requested=false;
             if(output==null) return;
-            // A WPF graph can finish opening after an early Stop and briefly advance
-            // its clock. Close a cancelled load so no late Opened callback can unmute it.
+            // Close a cancelled load so no late Opened callback can start it again.
             if(!ready) Release();
             else output.Stop();
         }

@@ -26,15 +26,15 @@ namespace ApexPing
                 double savedVolume=host.Settings.Volume; bool savedMuted=host.Settings.Muted;
                 host.Settings.Muted=false; volumeSlider.Value=13;
                 host.Audio.Play(Catalog.Go);
-                var media=host.Audio.CurrentPlayer;
-                Check(media!=null && media.IsMuted,"new media stays muted while opening");
+                var media=host.Audio.CurrentOutput;
+                Check(media!=null && Math.Abs(media.Volume-.13)<.0001 && !media.IsMuted,"first PCM playback starts at selected sample gain");
                 volumeSlider.Value=7;
-                Check(Math.Abs(media.Volume-.07)<.0001,"volume slider updates the opening player immediately");
+                Check(Math.Abs(media.Volume-.07)<.0001,"volume slider updates PCM sample gain immediately");
                 volumeSlider.Value=0;
-                Check(media.Volume==0,"zero slider silences current player");
+                Check(media.Volume==0 && media.IsMuted,"zero slider silences PCM output");
                 host.Audio.Stop(); host.Settings.Muted=savedMuted; volumeSlider.Value=savedVolume*100;
                 host.Audio.ApplyVolume();
-                log.AppendLine("PASS: new media opens silently; live volume slider and zero volume update the player");
+                log.AppendLine("PASS: first PCM playback gain, live volume slider and zero-volume silence");
                 if(host.VoicePacks.Packs.Count>0) {
                     var selector=VisualChildren(window).OfType<System.Windows.Controls.ComboBox>().First(c=>c.Name=="VoicePackSelector");
                     Check(selector.Items.Count==host.VoicePacks.Packs.Count+2,"voice role selector entries");
@@ -54,6 +54,12 @@ namespace ApexPing
                     int pathfinder=host.VoicePacks.Packs.ToList().FindIndex(v=>v.Id=="pathfinder");
                     selector.SelectedIndex=pathfinder>=0 ? pathfinder+2 : 2;
                     window.UpdateLayout(); Capture(window,Path.Combine(folder,"voices.png"));
+                    int englishPathfinder=host.VoicePacks.Packs.ToList().FindIndex(v=>v.Id=="pathfinder-en");
+                    if(englishPathfinder>=0) {
+                        selector.SelectedIndex=englishPathfinder+2;
+                        Check(host.Settings.VoicePackId=="pathfinder-en","English role selectable without replacing Chinese");
+                        window.UpdateLayout(); Capture(window,Path.Combine(folder,"voices-english.png"));
+                    }
                     host.VoicePacks.Select(host.Settings,previous);
                     log.AppendLine("PASS: role selector switched all ten signals, restored builtin/custom modes and persisted selection");
                 }

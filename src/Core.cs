@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Collections.Generic;
+using System.Security.Cryptography;
 
 namespace ApexPing
 {
@@ -120,6 +122,8 @@ namespace ApexPing
         [DataMember] public string[] EmoteImages = new string[8];
         [DataMember] public string[] Sounds = new string[10];
         [DataMember] public string VoicePackId = "";
+        // Saved atomically with the migrated preferences, so an interrupted migration can retry.
+        [DataMember] public int NameMigrationVersion;
         [OnDeserializing] void Defaults(StreamingContext context) {
             PingTrigger = "Middle"; EmoteTrigger = "F8"; BadgeTrigger = "F2"; BadgeIndex = 0; BadgeDuration = 10; Volume = .45; Duration = 2.5;
             PetEnabled = true; PetRoam = true; PetFollowCursor = false; PetFileReactions = false; PetScale = 1; PetSkinId = "classic"; PetAppearance = "model3d";
@@ -162,6 +166,68 @@ namespace ApexPing
         public string Warning { get; private set; }
         public string FilePath { get { return Path.Combine(DirectoryPath, "settings.json"); } }
         public SettingsStore(string directory) { DirectoryPath = directory; Directory.CreateDirectory(directory); }
+        public static void RestoreProductName(string legacyDirectory, string directory) {
+            if(string.Equals(Path.GetFullPath(legacyDirectory).TrimEnd(Path.DirectorySeparatorChar),
+                Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar),StringComparison.OrdinalIgnoreCase)) return;
+            string targetFile=Path.Combine(directory,"settings.json"), sourceFile=Path.Combine(legacyDirectory,"settings.json");
+            var current=ReadForMigration(targetFile);
+            if(current!=null && current.NameMigrationVersion>=1) return;
+            if(!File.Exists(sourceFile)) {
+                // A genuinely new installation must not import stale settings that appear later.
+                if(File.Exists(targetFile) && current==null) return;
+                var fresh=current ?? new Settings(); fresh.NameMigrationVersion=1;
+                new SettingsStore(directory).Save(fresh); return;
+            }
+            var previous=ReadForMigration(sourceFile);
+            // Never replace a working target with defaults produced by a damaged source.
+            if(previous==null) return;
+            var destination=new SettingsStore(directory);
+            var copied=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            foreach(string category in new [] { "images", "sounds" }) {
+                string sourceFolder=Path.Combine(legacyDirectory,category);
+                if(!Directory.Exists(sourceFolder)) continue;
+                string targetFolder=Path.Combine(directory,category); Directory.CreateDirectory(targetFolder);
+                foreach(string source in Directory.GetFiles(sourceFolder)) {
+                    string hash=FileHash(source);
+                    string target=Path.Combine(targetFolder,"restored-"+hash+Path.GetExtension(source).ToLowerInvariant());
+                    if(File.Exists(target) && !string.Equals(FileHash(target),hash,StringComparison.Ordinal))
+                        target=Path.Combine(targetFolder,"restored-"+hash+"-"+Guid.NewGuid().ToString("N")+Path.GetExtension(source).ToLowerInvariant());
+                    if(!File.Exists(target)) {
+                        string temporary=target+".copy-"+Guid.NewGuid().ToString("N");
+                        try { File.Copy(source,temporary,false); File.Move(temporary,target); }
+                        finally { if(File.Exists(temporary)) File.Delete(temporary); }
+                    }
+                    copied[Path.GetFullPath(source)]=target;
+                }
+            }
+            foreach(var slots in new [] { previous.EmoteImages,previous.Sounds }) {
+                for(int i=0;i<slots.Length;i++) {
+                    if(string.IsNullOrEmpty(slots[i]) || !Path.IsPathRooted(slots[i])) continue;
+                    string replacement;
+                    if(copied.TryGetValue(Path.GetFullPath(slots[i]),out replacement)) slots[i]=replacement;
+                }
+            }
+            // Keep the older same-name installation as a separately named, byte-exact backup.
+            // All asset copies finish before either the target preferences or completion flag changes.
+            if(File.Exists(targetFile)) File.Copy(targetFile,Path.Combine(directory,
+                "settings.before-name-restore-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff")+"-"+Guid.NewGuid().ToString("N")+".json"),false);
+            previous.NameMigrationVersion=1;
+            destination.Save(previous);
+        }
+        static Settings ReadForMigration(string path) {
+            if(!File.Exists(path)) return null;
+            try {
+                using(var stream=File.OpenRead(path)) {
+                    var settings=(Settings)new DataContractJsonSerializer(typeof(Settings)).ReadObject(stream);
+                    if(settings!=null) settings.Normalize(); return settings;
+                }
+            } catch(SerializationException) { return null; }
+            catch(System.Xml.XmlException) { return null; }
+        }
+        static string FileHash(string path) {
+            using(var stream=File.OpenRead(path)) using(var hash=SHA256.Create())
+                return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-","").ToLowerInvariant();
+        }
         public static void MigrateLegacy(string legacyDirectory, string directory) {
             if(File.Exists(Path.Combine(directory,"settings.json")) || !File.Exists(Path.Combine(legacyDirectory,"settings.json"))) return;
             var legacy=new SettingsStore(legacyDirectory);

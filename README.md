@@ -10,7 +10,7 @@
 
 本仓库保存源码、文档和测试。可直接运行的完整备份包位于 [Releases](https://github.com/shaojun366/ApexPing/releases)；截图中的角色语音、游戏模型、徽章原图和换装贴纸是本地可选素材，不纳入源码版本记录。仅从源码构建时，会使用内置提示音和简化绘图。
 
-解压 `ApexPing-0.8.0-win-x64.zip`，双击 `ApexPing.exe`。开发目录中的程序位于 `dist\ApexPing-0.8.0\ApexPing.exe`。升级前先从托盘退出旧版。
+当前版本为 0.9.0：解压 `ApexPing-0.9.0-win-x64.zip`，双击 `ApexPing.exe`。开发目录中的程序位于 `dist\ApexPing-0.9.0\ApexPing.exe`。升级前先从托盘退出旧版。
 
 - Windows 10 / 11，64 位；需要 .NET Framework 4.8（较新的 Windows 系统一般已内置）。
 - 不需要 Node.js、Python、管理员权限或联网。
@@ -53,6 +53,10 @@
 | 左上 | 敌人活动 | Enemy Activity |
 
 「前往这里」与「发现敌人」通过单击 / 双击发送，不占用上述八个扇区。图标使用 WPF 矢量代码按官方参考形状重绘，**不是游戏原始贴图**；内置声音是合成提示音，**不是游戏语音或原声**。
+
+0.8.1 移除桌面信号的文字牌和轮盘各扇区的文字，选中名称保留在轮盘中央。重新校准「在此集合」的双弯曲汇合箭头，并修正搜索物资、进攻、观察和敌人活动图标的细节。
+
+![0.8.1 信号轮盘与桌面标记](docs/ping-preview.png)
 
 ## 徽章投掷
 
@@ -97,17 +101,18 @@
 
 ## 表情、声音和设置
 
-![角色语音设置](docs/voices.png)
+![中英文角色语音设置](docs/voices-english.png)
 
 - **图片表情**：8 个位置可分别导入 PNG、JPG、BMP、GIF，每张不超过 10 MB。GIF 仅显示首帧；不支持动态表情和 WebP。
-- **角色语音**：偏好设置顶部的「角色语音」可一键切换整套中文语音，包含轮盘 8 项、单击标记与双击报敌，共 10 种信号；立即生效并自动保存。可选择「内置提示音」恢复合成音效。
-- **音量**：拖动滑块立即影响当前播放。0.2.1 修复了新文件首次播放可能过响的问题：先静音加载，加载完成后重新应用音量，再播放；快速切换时取消旧文件的待播放请求。
-- **本机语音库**：当前本地版本附有从本机游戏中文资源提取的 28 位角色语音，共 280 条，格式为 48 kHz / 16 位 / 单声道 PCM WAV。源码仓库不含这些本地游戏素材。
+- **角色语音**：偏好设置顶部的「角色语音」可切换 28 位英雄的中文或 English 语音。每套包含轮盘 8 项、单击标记与双击报敌，共 10 种信号；立即生效并自动保存。可选择「内置提示音」恢复合成音效。
+- **音量**：0.9.0 改为在声音数据送到设备前应用音量，首播、复播和切换文件使用同一路径。拖动滑块会在约 60 ms 的缓冲范围内影响当前播放；静音与快速切换会停止旧声音，不修改系统音量。
+- **本机语音库**：完整运行包包含从本机游戏资源提取的 28 位英雄中英文语音，共 56 套、560 条，格式为 48 kHz / 16 位 / 单声道 PCM WAV。源码仓库不含这些本地游戏素材。
+- **录音响度**：中英文包统一到有效语音 RMS -22 dBFS，按 50 ms 分帧排除静音后测量，全部只做线性衰减；最高峰约 -2.83 dBFS，没有压缩或削波。这不等同于 LUFS 测量，不同角色的音色仍会带来听感差异。
 - **自定义声音**：选择信号后可试听、导入 WAV 或让此项使用提示音。单独修改时会切换至「自定义音效」，其余 9 项保留当前角色的声音；之后切换角色再返回「自定义音效」，仍可恢复这些设置。音量和静音对所有模式统一生效。
 - **显示**：信号大小、轮盘大小、停留时间，以及保留最后一个信号。
 - **行为**：全屏自动暂停默认开启；登录 Windows 时启动默认关闭。
 - **存储**：`%APPDATA%\ApexPing\settings.json`，自定义素材复制到同目录下的 `images` / `sounds`。整套角色语音从程序旁的 `voice-packs` 读取，请保留该文件夹；徽章贴图位于程序旁的 `badges` 文件夹。缺失或损坏的语音包会跳过或回退到提示音。替换和恢复默认不会删除旧素材文件。
-- **旧版迁移**：首次启动 ApexPing 时，若新目录尚无设置，会从 `%APPDATA%\ApexPin` 复制设置和已导入的图片、声音，并更新素材路径；旧数据保留。已有的登录启动项也会更新。使用 `--data-dir` 时不执行迁移。
+- **旧版迁移**：0.9.0 首次启动会从旧名 `%APPDATA%\ApexPin` 迁入现用配置和素材。如果 ApexPing 目录已有更早的设置，先备份再迁入；完成后不会重复覆盖。原目录保留，已有的登录启动项会更新。使用 `--data-dir` 时不执行迁移。
 - **故障恢复**：设置写入采用临时文件与原子替换，上一份设置保存为 `.bak`。损坏设置会备份为 `settings.invalid-*.json` 后使用默认值。
 - **卸载**：先关闭登录启动，再从托盘退出，删除程序目录即可。需要清空个人设置时再删除 `%APPDATA%\ApexPing`。
 
@@ -129,12 +134,12 @@
 .\build.ps1 -Test -Package
 ```
 
-使用 Windows 的 .NET Framework C# 编译器，**无需下载 NuGet 包或安装 .NET SDK**。若本地存在 `voice-packs/all-legends-zh-CN/catalog.json`，构建时会一并复制该语音库到程序旁的 `voice-packs` 文件夹；没有语音库也可以构建运行，使用内置提示音或自行导入 WAV。`badge-assets` 复制到输出目录的 `badges`，`pet-assets/stickers` 原样复制，`pet-assets/nessie` 复制到 `pets/nessie`。输出：
+使用 Windows 的 .NET Framework C# 编译器，**无需下载 NuGet 包或安装 .NET SDK**。构建会合并 `voice-packs/all-legends-zh-CN/catalog.json` 与 `voice-packs/all-legends-en-US/catalog.json` 到程序旁的 `voice-packs` 文件夹；缺少一套或全部语音库也可以构建，使用已有语言、内置提示音或自行导入 WAV。`badge-assets` 复制到输出目录的 `badges`，`pet-assets/stickers` 原样复制，`pet-assets/nessie` 复制到 `pets/nessie`。输出：
 
 ```text
-dist/ApexPing-0.8.0/ApexPing.exe
-dist/ApexPing-0.8.0/ApexPing.exe.config
-dist/ApexPing-0.8.0-win-x64.zip
+dist/ApexPing-0.9.0/ApexPing.exe
+dist/ApexPing-0.9.0/ApexPing.exe.config
+dist/ApexPing-0.9.0-win-x64.zip
 ```
 
 `.\run.ps1` 会在首次运行前自动构建。也可以通过 Visual Studio 打开 `src\ApexPing.csproj`（需要 .NET Framework 4.8 开发组件）。
@@ -146,7 +151,7 @@ dist/ApexPing-0.8.0-win-x64.zip
 真实桌面自检：
 
 ```powershell
-$process = Start-Process .\dist\ApexPing-0.8.0\ApexPing.exe -ArgumentList '--smoke-test --data-dir .test-data\smoke' -WindowStyle Hidden -PassThru
+$process = Start-Process .\dist\ApexPing-0.9.0\ApexPing.exe -ArgumentList '--smoke-test --data-dir .test-data\smoke' -WindowStyle Hidden -PassThru
 $process.WaitForExit()
 Get-Content .test-data\smoke\smoke-test.txt
 ```

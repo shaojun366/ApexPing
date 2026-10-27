@@ -54,6 +54,22 @@ class VoicePackTests
             library.Select(settings,"alpha"); store.Save(settings);
             var loaded=store.Load();
             Check(loaded.VoicePackId=="alpha" && library.Resolve(loaded,9)==library.Find("alpha").FileFor(9),"role survives restart");
+            string english=Entry(root,"alpha-en",44).Replace("\"language\":\"zh-CN\"","\"language\":\"en-US\"");
+            CatalogFile(root,a,b,english);
+            library=new VoicePackLibrary(root);
+            Check(library.Packs.Count==3 && library.Warning==null,"Chinese and English coexist");
+            Check(library.Find("alpha").Language=="zh-CN" && library.Find("alpha-en").Language=="en-US","language metadata retained");
+            Check(library.Find("alpha").ToString().Contains("中文") && library.Find("alpha-en").ToString().Contains("English"),"language visible in selector");
+            library.Select(settings,"alpha-en"); store.Save(settings);
+            loaded=store.Load();
+            for(int i=0;i<Catalog.Pings.Length;i++)
+                Check(File.ReadAllBytes(library.Resolve(loaded,i))[44]==44,"English mapping and saved choice "+i);
+            library.Select(settings,"alpha");
+            Check(File.ReadAllBytes(library.Resolve(settings,0))[44]==11,"switching back retains Chinese files");
+            CatalogFile(root,a,english.Replace("en-US","fr-FR"));
+            var unsupported=new VoicePackLibrary(root);
+            Check(unsupported.Packs.Count==1 && unsupported.Warning!=null,"unsupported language skipped without breaking Chinese");
+            CatalogFile(root,a,b,english);
             library.ReplaceCustomSound(settings,store,3,custom);
             Check(settings.VoicePackId=="" && File.ReadAllBytes(settings.Sounds[3])[44]==33,"single override activates custom");
             for(int i=0;i<10;i++) if(i!=3)
@@ -70,7 +86,7 @@ class VoicePackTests
             rejected=false; try { library.Select(settings,"alpha"); } catch(IOException) { rejected=true; }
             Check(rejected,"incomplete role cannot be selected");
             library=new VoicePackLibrary(root);
-            Check(library.Packs.Count==1 && library.Find("beta")!=null && library.Warning!=null,"one broken role does not disable other roles");
+            Check(library.Packs.Count==2 && library.Find("beta")!=null && library.Find("alpha-en")!=null && library.Warning!=null,"one broken Chinese role does not disable other roles or its English pack");
             string invalid=b.Replace("\"id\":\"beta\"","\"id\":\"unsafe\"").Replace("beta/avoid.wav","../outside.wav");
             CatalogFile(root,invalid,b);
             library=new VoicePackLibrary(root);

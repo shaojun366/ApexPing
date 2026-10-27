@@ -44,26 +44,33 @@ namespace ApexPing
                 case 1:
                     for(int i=-3;i<=3;i++) { double h=new double[]{5,10,6,15,9,11,5}[i+3]; dc.DrawRectangle(brush,null,new Rect(i*4.3-1.3,-h,2.6,h*2)); } break;
                 case 2:
-                    Shape(dc,brush,"M -12,0 L -2,4 -2,15 -12,11 Z M 1,4 L 12,0 12,11 1,15 Z M -13,-5 L -3,-9 -1,0 -10,-2 Z M 2,-8 L 13,-12 11,-3 3,0 Z");
-                    Shape(dc,brush,"M -7,-11 L -2,-15 -3,-7 Z M 0,-12 L 4,-17 4,-8 Z M 7,-14 L 11,-18 10,-10 Z"); break;
+                    // A hand reaches down into the open box; these are fingers, not rising loot.
+                    Shape(dc,brush,"M -11,3 L -1,7 -1,16 -11,12 Z M 1,7 L 11,3 11,12 1,16 Z");
+                    Shape(dc,brush,"M 8,-17 L 12,-8 9,-7 8,0 Q 7,2 5,1 L 5,-6 3,-5 2,1 Q 1,3 -1,1 L 0,-5 -2,-4 -4,1 Q -5,2 -6,0 L -5,-6 -7,-4 -8,0 -10,-2 -9,-8 -12,-5 -14,-7 -9,-11 Z"); break;
                 case 3:
-                    Shape(dc,brush,"M 0,-15 L 8,0 3,-2 3,15 -3,15 -3,-2 -8,0 Z M -8,-12 L -14,-7 -9,-7 -6,1 -3,-4 Z M 8,-12 L 14,-7 9,-7 6,1 3,-4 Z"); break;
+                    Shape(dc,brush,"M 0,-16 L 7,-6 2,-8 2,-2 9,-11 4,-11 10,-15 16,-10 11,-11 6,2 2,-3 0,17 -2,-3 -6,2 -11,-11 -16,-10 -10,-15 -4,-11 -9,-11 -2,-2 -2,-8 -7,-6 Z"); break;
                 case 4:
-                    dc.DrawEllipse(null,p,new Point(0,10),13,4);
-                    Shape(dc,brush,"M -3,-14 L 3,-14 3,0 8,-2 0,9 -8,-2 -3,0 Z M -12,-9 L -7,-12 -5,-8 -9,-5 Z M 12,-9 L 7,-12 5,-8 9,-5 Z"); break;
+                    // The two curved approaches merge into one arrow over the ground ring.
+                    dc.DrawEllipse(null,new Pen(brush,2),new Point(0,10),13,5);
+                    Shape(dc,brush,"M -10,-15 C -5,-13 -2,-10 0,-7 C 2,-10 5,-13 10,-15 L 12,-11 C 7,-9 4,-6 3,-3 L 7,-3 0,9 -7,-3 -3,-3 C -4,-6 -7,-9 -12,-11 Z"); break;
                 case 5:
                     dc.DrawEllipse(null,p,new Point(0,11),12,4);
                     Lines(dc,p,-8,-14,8,-14,8,-2,0,9,-8,-2,-8,-14);
                     Shape(dc,brush,"M -4,-10 L 4,-10 4,-2 0,3 -4,-2 Z"); break;
                 case 6:
-                    Shape(dc,brush,"M -6,-12 L 0,-17 6,-12 Z M -6,12 L 0,17 6,12 Z");
+                    Shape(dc,brush,"M -6,-11 L 0,-17 6,-11 Z M -6,11 L 0,17 6,11 Z");
                     var eye=Geometry.Parse("M -15,0 Q 0,-15 15,0 Q 0,15 -15,0 Z");
-                    dc.DrawGeometry(new SolidColorBrush(((SolidColorBrush)brush).Color),null,new CombinedGeometry(GeometryCombineMode.Exclude,eye,new EllipseGeometry(new Point(0,0),4,5))); break;
+                    dc.DrawGeometry(brush,null,new CombinedGeometry(GeometryCombineMode.Exclude,eye,new EllipseGeometry(new Point(0,0),5,5))); break;
                 case 7:
+                    var scanLines=new GeometryGroup();
+                    for(int row=-17;row<17;row+=3) scanLines.Children.Add(new RectangleGeometry(new Rect(-18,row,36,2)));
+                    dc.PushClip(scanLines);
                     dc.DrawEllipse(brush,null,new Point(3,-12),3,3);
                     Shape(dc,brush,"M 0,-8 L 6,-7 7,-1 13,0 12,3 4,2 2,-3 -2,3 4,6 2,13 -4,16 -6,13 -1,10 -1,7 -7,4 -6,-1 -10,-1 -12,-5 -9,-7 -8,-4 -4,-4 Z");
-                    Lines(dc,p,-13,-10,-8,-10); Lines(dc,p,-15,-6,-13,-6); break;
-                case 8: Shape(dc,brush,"M 0,-13 L 9,0 0,13 -9,0 Z"); Shape(dc,Panel,"M 0,-7 L 4,0 0,7 -4,0 Z"); break;
+                    dc.Pop(); Lines(dc,p,-13,-10,-8,-10); Lines(dc,p,-15,-6,-13,-6); break;
+                case 8:
+                    dc.DrawGeometry(brush,null,new CombinedGeometry(GeometryCombineMode.Exclude,
+                        Geometry.Parse("M 0,-13 L 9,0 0,13 -9,0 Z"),Geometry.Parse("M 0,-7 L 4,0 0,7 -4,0 Z"))); break;
                 case 9: Lines(dc,p,0,-15,11,0,0,15,-11,0,0,-15); dc.DrawEllipse(brush,null,new Point(0,0),2.5,2.5); break;
             }
             dc.Pop(); dc.Pop();
@@ -97,8 +104,7 @@ namespace ApexPing
                     if (images != null && images[i] != null) Image(dc, images[i], location, 44);
                     else Text(dc, Catalog.Emoji[i], location, 25, color, true);
                 } else {
-                    Text(dc,Catalog.Pings[i].Name,new Point(location.X,location.Y-20),10,White,true);
-                    Icon(dc,i,new Point(location.X,location.Y+7),28,color);
+                    Icon(dc,i,location,32,color);
                 }
                 if (i == selected) dc.DrawGeometry(color,null,Sector(center,170,174,-90+i*45-22,-90+i*45+22));
             }

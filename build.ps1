@@ -1,4 +1,4 @@
-param([switch]$Test, [switch]$Package, [string]$OutputDirectory = 'dist\ApexPing-0.8.0')
+param([switch]$Test, [switch]$Package, [string]$OutputDirectory = 'dist\ApexPing-0.9.0')
 $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
@@ -13,16 +13,28 @@ $arguments = @('/nologo','/target:winexe','/platform:x64','/optimize+','/codepag
 & $compiler @arguments
 if ($LASTEXITCODE -ne 0) { throw 'Application build failed.' }
 Copy-Item -LiteralPath (Join-Path $projectRoot 'src\App.config') -Destination (Join-Path $output 'ApexPing.exe.config') -Force
-foreach ($name in @('README.md','LICENSE')) { if (Test-Path -LiteralPath (Join-Path $projectRoot $name)) { Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $output -Force } }
+foreach ($name in @('README.md','CHANGELOG.md','LICENSE')) { if (Test-Path -LiteralPath (Join-Path $projectRoot $name)) { Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $output -Force } }
 if (Test-Path -LiteralPath (Join-Path $projectRoot 'docs')) { Copy-Item -LiteralPath (Join-Path $projectRoot 'docs') -Destination $output -Recurse -Force }
 # Local voice assets are optional in a source-only checkout.
-$voiceLibrary = Join-Path $projectRoot 'voice-packs\all-legends-zh-CN'
-if (Test-Path -LiteralPath (Join-Path $voiceLibrary 'catalog.json')) {
-    $voiceOutput = Join-Path $output 'voice-packs'
+$voiceOutput = Join-Path $output 'voice-packs'
+$voiceEntries = @()
+foreach($language in @('zh-CN','en-US')) {
+    $voiceLibrary = Join-Path $projectRoot ('voice-packs\all-legends-' + $language)
+    $catalogFile = Join-Path $voiceLibrary 'catalog.json'
+    if(-not (Test-Path -LiteralPath $catalogFile)) { continue }
+    $catalog = Get-Content -LiteralPath $catalogFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $voiceEntries += @($catalog.packs)
     New-Item -ItemType Directory -Force -Path $voiceOutput | Out-Null
-    Get-ChildItem -LiteralPath $voiceLibrary -Force | ForEach-Object {
+    Get-ChildItem -LiteralPath $voiceLibrary -Directory | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination $voiceOutput -Recurse -Force
     }
+    foreach($note in @(Get-ChildItem -LiteralPath $voiceLibrary -File | Where-Object Name -ne 'catalog.json')) {
+        Copy-Item -LiteralPath $note.FullName -Destination (Join-Path $voiceOutput ($language + '-' + $note.Name)) -Force
+    }
+}
+if($voiceEntries.Count -gt 0) {
+    if(@($voiceEntries | Group-Object id | Where-Object Count -gt 1).Count -gt 0) { throw 'Duplicate voice pack ID' }
+    @{schema_version=1; packs=@($voiceEntries)} | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $voiceOutput 'catalog.json') -Encoding UTF8
 }
 $badges = Join-Path $projectRoot 'badge-assets'
 if (Test-Path -LiteralPath $badges) {
@@ -93,7 +105,7 @@ if ($Test) {
     & $voiceTestExe (Join-Path $build 'voice-test-data')
     if ($LASTEXITCODE -ne 0) { throw 'Voice pack tests failed.' }
     $audioTestExe = Join-Path $build 'ApexPing.AudioTests.exe'
-    $audioTestArguments = @('/nologo','/target:exe','/platform:x64','/codepage:65001','/warn:4','/warnaserror+',('/out:' + $audioTestExe)) + $references + @((Join-Path $projectRoot 'src\Core.cs'),(Join-Path $projectRoot 'src\VoicePacks.cs'),(Join-Path $projectRoot 'src\AudioPlayback.cs'),(Join-Path $projectRoot 'src\AudioService.cs'),(Join-Path $projectRoot 'tests\AudioTests.cs'))
+    $audioTestArguments = @('/nologo','/target:exe','/platform:x64','/codepage:65001','/warn:4','/warnaserror+',('/out:' + $audioTestExe)) + $references + @((Join-Path $projectRoot 'src\Core.cs'),(Join-Path $projectRoot 'src\VoicePacks.cs'),(Join-Path $projectRoot 'src\AudioPlayback.cs'),(Join-Path $projectRoot 'src\PcmAudioOutput.cs'),(Join-Path $projectRoot 'src\AudioService.cs'),(Join-Path $projectRoot 'tests\AudioTests.cs'))
     & $compiler @audioTestArguments
     if ($LASTEXITCODE -ne 0) { throw 'Audio test build failed.' }
     & $audioTestExe (Join-Path $build 'audio-test-data')
@@ -106,7 +118,7 @@ if ($Test) {
     if ($LASTEXITCODE -ne 0) { throw 'Input tests failed.' }
 }
 if ($Package) {
-    $zip = Join-Path $projectRoot 'dist\ApexPing-0.8.0-win-x64.zip'
+    $zip = Join-Path $projectRoot 'dist\ApexPing-0.9.0-win-x64.zip'
     Compress-Archive -Path (Join-Path $output '*') -DestinationPath $zip -Force
     Write-Output "Packaged: $zip"
 }

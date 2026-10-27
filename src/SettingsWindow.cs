@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -34,7 +35,7 @@ namespace ApexPing
             var rail = new DockPanel { Margin = new Thickness(20,28,20,20) }; sidebar.Child = rail;
             var bottom = new StackPanel(); DockPanel.SetDock(bottom,Dock.Bottom); rail.Children.Add(bottom);
             bottom.Children.Add(Text("WINDOWS EDITION",10,"#707B8A"));
-            bottom.Children.Add(Text("v0.8.0  /  本机模式",11,"#A0A8B3",new Thickness(0,8,0,0)));
+            bottom.Children.Add(Text("v0.9.0  /  本机模式",11,"#A0A8B3",new Thickness(0,8,0,0)));
             var brand = new StackPanel(); DockPanel.SetDock(brand,Dock.Top); rail.Children.Add(brand);
             var mark = new StackPanel { Orientation = Orientation.Horizontal };
             mark.Children.Add(new IconView(Catalog.Enemy,28)); mark.Children.Add(Text("APEX",24,"#F1F0EC",new Thickness(8,0,0,0),true)); brand.Children.Add(mark);
@@ -277,7 +278,9 @@ namespace ApexPing
                 } catch(Exception ex) { Error(ex); Page(2); }
             };
             sound.Children.Add(Row("角色语音",roles,"切换全部 10 种信号，立即生效"));
-            sound.Children.Add(Text("已安装 "+host.VoicePacks.Packs.Count+" 位角色的中文语音 · 包含轮盘、单击标记和双击报敌",11,"#A0ABB9",new Thickness(0,0,0,16)));
+            int chinese=host.VoicePacks.Packs.Count(pack=>pack.Language=="zh-CN");
+            int english=host.VoicePacks.Packs.Count(pack=>pack.Language=="en-US");
+            sound.Children.Add(Text("中文 "+chinese+" 套 · English "+english+" 套 · 每套含全部 10 种信号",11,"#A0ABB9",new Thickness(0,0,0,16)));
             if(host.VoicePacks.Warning!=null) sound.Children.Add(Text(host.VoicePacks.Warning,11,"#F6C66A",new Thickness(0,0,0,12)));
             if(selected!="" && selected!=VoicePackLibrary.Builtin && host.VoicePacks.Find(selected)==null)
                 sound.Children.Add(Text("当前角色语音不可用，暂用内置提示音。请选择其他角色。",11,"#F6C66A",new Thickness(0,0,0,12)));
@@ -285,7 +288,7 @@ namespace ApexPing
             sound.Children.Add(Toggle("静音",host.Settings.Muted,delegate(bool v) { host.Settings.Muted=v; if(v) host.Audio.Stop(); Changed(); }));
             var choices=new ComboBox { Name="VoiceSignalSelector",ItemsSource=Array.ConvertAll(Catalog.Pings,k=>k.Name),SelectedIndex=0,MinWidth=130,Margin=new Thickness(0,0,8,0) };
             var buttons=new WrapPanel { Margin=new Thickness(0,10,0,0) }; buttons.Children.Add(choices);
-            buttons.Children.Add(Button("试听",delegate { host.Audio.Play(choices.SelectedIndex); Status(host.Settings.Muted || host.Settings.Volume<=0 ? "请先取消静音并提高音量" : "试听 · "+Catalog.Pings[choices.SelectedIndex].Name); }));
+            buttons.Children.Add(Button("试听",delegate { host.Audio.Play(choices.SelectedIndex); Status(host.Audio.LastError ?? (host.Settings.Muted || host.Settings.Volume<=0 ? "请先取消静音并提高音量" : "试听 · "+Catalog.Pings[choices.SelectedIndex].Name)); }));
             var import=Button("导入 WAV",delegate { ImportSound(choices.SelectedIndex); }); import.Margin=new Thickness(8,0,0,0); buttons.Children.Add(import);
             var reset=Button("此项用提示音",delegate {
                 try { host.VoicePacks.ReplaceCustomSound(host.Settings,host.Store,choices.SelectedIndex,null); host.Audio.Stop(); Changed(); Page(2); Status("已恢复此信号的内置提示音"); }
@@ -301,7 +304,7 @@ namespace ApexPing
             catch(Exception ex) { Error(ex); }
         }
         void Help() {
-            var p=Header("READY WHEN YOU ARE.","桌面，就是你的地图。","ApexPing 0.8.0 · Windows 10 / 11 · 本机离线工具"); body.Children.Add(new ScrollViewer { Content=p });
+            var p=Header("READY WHEN YOU ARE.","桌面，就是你的地图。","ApexPing 0.9.0 · Windows 10 / 11 · 本机离线工具"); body.Children.Add(new ScrollViewer { Content=p });
             var instructions=new StackPanel();
             string[] steps={"01   单击信号键标记位置，快速双击发送「发现敌人」。","02   按住信号键，移动到某个方向，松开发送。","03   返回中心松开、按 Esc 或点右键，取消本次信号。","04   按住表情键，移向一个方向，松开发送图片表情。","05   轻按徽章键投掷；按住并移动选择菜鸟、大师或猎杀。","06   点击小水怪的头、身体或尾巴互动；双击跳一下，拖动调整位置。","07   "+host.PauseShortcutLabel+" 暂停或恢复；托盘菜单也可以操作。"};
             foreach(var line in steps) instructions.Children.Add(Text(line,12,"#C9D0DA",new Thickness(0,0,0,16)));

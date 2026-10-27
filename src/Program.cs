@@ -13,8 +13,8 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("ApexPing")]
 [assembly: AssemblyDescription("Apex-inspired desktop ping wheel for Windows")]
-[assembly: AssemblyVersion("0.8.0.0")]
-[assembly: AssemblyFileVersion("0.8.0.0")]
+[assembly: AssemblyVersion("0.9.0.0")]
+[assembly: AssemblyFileVersion("0.9.0.0")]
 
 namespace ApexPing
 {
@@ -111,13 +111,13 @@ namespace ApexPing
             catch(Exception ex) { window.Status("设置保存失败 · "+ex.Message); }
         }
         public bool AutostartEnabled {
-            get { using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) return key!=null && key.GetValue("ApexPing")!=null; }
+            get { using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) return key!=null && (key.GetValue(Program.ProductName)!=null || key.GetValue(Program.LegacyProductName)!=null); }
         }
         public void SetAutostart(bool enabled) {
             using(var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) {
-                if(enabled) key.SetValue("ApexPing","\""+Assembly.GetExecutingAssembly().Location+"\" --tray");
-                else key.DeleteValue("ApexPing",false);
-                key.DeleteValue("ApexPin",false);
+                if(enabled) key.SetValue(Program.ProductName,"\""+Assembly.GetExecutingAssembly().Location+"\" --tray");
+                else key.DeleteValue(Program.ProductName,false);
+                key.DeleteValue(Program.LegacyProductName,false);
             }
         }
         void DisplaysChanged(object sender,EventArgs e) {
@@ -143,9 +143,12 @@ namespace ApexPing
 
     internal static class Program
     {
+        internal const string ProductName="ApexPing";
+        // Keep this exact historical name for settings and startup-entry compatibility.
+        internal const string LegacyProductName="ApexPin";
         [STAThread]
         static int Main(string[] args) {
-            string directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"ApexPing");
+            string directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),ProductName);
             bool defaultDirectory=Array.IndexOf(args,"--data-dir")<0;
             for(int i=0;i<args.Length-1;i++) if(args[i]=="--data-dir") directory=Path.GetFullPath(args[++i]);
             string suffix;
@@ -157,11 +160,11 @@ namespace ApexPing
                 AppHost host=null; RegisteredWaitHandle wake=null;
                 try {
                     if(defaultDirectory) {
-                        SettingsStore.MigrateLegacy(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"ApexPin"),directory);
+                        SettingsStore.RestoreProductName(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),LegacyProductName),directory);
                         using(var key=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run",true)) {
-                            if(key!=null && key.GetValue("ApexPin")!=null) {
-                                key.SetValue("ApexPing","\""+Assembly.GetExecutingAssembly().Location+"\" --tray");
-                                key.DeleteValue("ApexPin",false);
+                            if(key!=null && (key.GetValue(ProductName)!=null || key.GetValue(LegacyProductName)!=null)) {
+                                key.SetValue(ProductName,"\""+Assembly.GetExecutingAssembly().Location+"\" --tray");
+                                key.DeleteValue(LegacyProductName,false);
                             }
                         }
                     }

@@ -56,10 +56,11 @@ namespace ApexPing
                     Art.Icon(dc,marker.Kind,new Point(head.X+1,head.Y+2),34,Art.Brush("#BF080B10"));
                     Art.Icon(dc,marker.Kind,head,32,color);
                 }
-                string label = marker.Emote ? Catalog.EmoteNames[marker.Kind] : Catalog.Pings[marker.Kind].Name;
-                Point labelCenter = new Point(head.X, head.Y-27);
-                dc.DrawRectangle(Art.Brush("#9A13191D"),null,new Rect(labelCenter.X-43,labelCenter.Y-10,86,20));
-                Art.Text(dc,label,labelCenter,10,Art.White,true);
+                if (marker.Emote) {
+                    Point labelCenter = new Point(head.X, head.Y-27);
+                    dc.DrawRectangle(Art.Brush("#9A13191D"),null,new Rect(labelCenter.X-43,labelCenter.Y-10,86,20));
+                    Art.Text(dc,Catalog.EmoteNames[marker.Kind],labelCenter,10,Art.White,true);
+                }
                 dc.Pop(); dc.Pop();
             }
             if (WheelVisible) {

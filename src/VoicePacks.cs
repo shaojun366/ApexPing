@@ -31,13 +31,13 @@ namespace ApexPing
     }
     public sealed class VoicePack
     {
-        public readonly string Id, Name, EnglishName;
+        public readonly string Id, Name, EnglishName, Language;
         readonly string[] files;
-        internal VoicePack(string id,string name,string englishName,string[] files) {
-            Id=id; Name=name; EnglishName=englishName; this.files=files;
+        internal VoicePack(string id,string name,string englishName,string language,string[] files) {
+            Id=id; Name=name; EnglishName=englishName; Language=language; this.files=files;
         }
         public string FileFor(int signal) { return files[signal]; }
-        public override string ToString() { return Name+" / "+EnglishName; }
+        public override string ToString() { return Name+" / "+EnglishName+" · "+(Language=="en-US" ? "English" : "中文"); }
     }
     public sealed class VoicePackLibrary
     {
@@ -80,7 +80,7 @@ namespace ApexPing
                 entry.Id==Builtin || entry.Id.Any(c=>!(c>='a' && c<='z') && !(c>='0' && c<='9') && c!='-' && c!='_') ||
                 string.IsNullOrWhiteSpace(entry.Name) || entry.Name.Length>60 ||
                 string.IsNullOrWhiteSpace(entry.EnglishName) || entry.EnglishName.Length>60 ||
-                entry.Language!="zh-CN" || entry.Tracks==null || entry.Tracks.Length!=Catalog.Pings.Length)
+                (entry.Language!="zh-CN" && entry.Language!="en-US") || entry.Tracks==null || entry.Tracks.Length!=Catalog.Pings.Length)
                 throw new InvalidDataException("角色语音包信息不完整。");
             var files=new string[Catalog.Pings.Length];
             foreach(var track in entry.Tracks) {
@@ -101,7 +101,7 @@ namespace ApexPing
                 }
                 files[index]=path;
             }
-            return new VoicePack(entry.Id,entry.Name,entry.EnglishName,files);
+            return new VoicePack(entry.Id,entry.Name,entry.EnglishName,entry.Language,files);
         }
         public VoicePack Find(string id) { return packs.Find(p=>p.Id==id); }
         public void Select(Settings settings,string id) {

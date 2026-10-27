@@ -1,17 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-using System.Windows.Media;
 using System.Windows.Threading;
 using ApexPing;
 
 class AudioTests
 {
-    [DllImport("winmm.dll")]
-    static extern uint waveOutGetNumDevs();
     // Simulates a graph that resets its native volume on Open while managed setters
     // still cache the previous value. This reproduces the first-play failure mode.
     sealed class Output : IAudioOutput
@@ -107,13 +103,111 @@ class AudioTests
             Check(disposing.Closed && disposing.PlaybackVolumes.Count==0,"dispose cancels pending callbacks");
         }
     }
-    static void Silence(string path) {
-        using(var w=new BinaryWriter(File.Create(path))) {
-            const int samples=48000;
-            w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write(36+samples*2);
-            w.Write(Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16); w.Write((short)1); w.Write((short)1);
-            w.Write(48000); w.Write(96000); w.Write((short)2); w.Write((short)16);
-            w.Write(Encoding.ASCII.GetBytes("data")); w.Write(samples*2); w.Write(new byte[samples*2]);
+    sealed class Device : IPcmDevice
+    {
+        readonly object gate=new object();
+        readonly List<byte[]> writes=new List<byte[]>();
+        int queued;
+        public bool Closed;
+        public int QueuedBuffers { get { lock(gate) return queued; } }
+        public int Count { get { lock(gate) return writes.Count; } }
+        public byte[] At(int index) { lock(gate) return writes[index]; }
+        public void Write(byte[] samples) { lock(gate) { if(Closed) throw new Exception("write after close"); writes.Add(samples); queued++; } }
+        public void Complete() { lock(gate) queued=0; }
+        public void Dispose() { lock(gate) { Closed=true; queued=0; } }
+    }
+    static string Wave(string folder,string name,int encoding,int bits,int channels,byte[] data,bool extensible=false) {
+        string path=Path.Combine(folder,name+".wav");
+        using(var writer=new BinaryWriter(File.Create(path))) {
+            int fmtLength=extensible ? 40 : 16,padding=data.Length&1;
+            writer.Write(Encoding.ASCII.GetBytes("RIFF")); writer.Write(20+fmtLength+data.Length+padding);
+            writer.Write(Encoding.ASCII.GetBytes("WAVEfmt ")); writer.Write(fmtLength); writer.Write((ushort)(extensible ? 65534 : encoding));
+            writer.Write((ushort)channels); writer.Write(48000); writer.Write(48000*channels*bits/8); writer.Write((ushort)(channels*bits/8)); writer.Write((ushort)bits);
+            if(extensible) { writer.Write((ushort)22); writer.Write((ushort)bits); writer.Write(channels==1 ? 4 : 3); writer.Write(new Guid(encoding==1 ? "00000001-0000-0010-8000-00aa00389b71" : "00000003-0000-0010-8000-00aa00389b71").ToByteArray()); }
+            writer.Write(Encoding.ASCII.GetBytes("data")); writer.Write(data.Length); writer.Write(data); if(padding!=0) writer.Write((byte)0);
+        }
+        return path;
+    }
+    static byte[] Int16(params short[] values) {
+        var bytes=new byte[values.Length*2]; for(int i=0;i<values.Length;i++) { bytes[i*2]=(byte)values[i]; bytes[i*2+1]=(byte)(values[i]>>8); } return bytes;
+    }
+    static void AllSamples(byte[] data,short expected,string label) {
+        bool valid=data.Length>0;
+        for(int i=0;i<data.Length;i+=2) if(BitConverter.ToInt16(data,i)!=expected) { valid=false; break; }
+        Check(valid,label);
+    }
+    static void WaitFor(Func<bool> condition,string label) {
+        DateTime limit=DateTime.UtcNow.AddSeconds(5);
+        while(!condition() && DateTime.UtcNow<limit) Thread.Sleep(5);
+        Check(condition(),label);
+    }
+    static void Formats(string folder) {
+        var pcm=PcmWaveData.Load(Wave(folder,"pcm16",1,16,1,Int16(20000,-20000,32767,-32768)));
+        Check(pcm.Channels==1 && pcm.SampleRate==48000 && pcm.Frames==4,"PCM format and frame count");
+        Check(BitConverter.ToInt16(pcm.Render(0,4,.08),0)==1600 && BitConverter.ToInt16(pcm.Render(0,4,.08),2)==-1600,"non-silent samples carry selected gain before output");
+        Check(BitConverter.ToInt16(pcm.Render(0,4,1),6)==-32768,"full gain preserves negative limit");
+        AllSamples(pcm.Render(0,4,0),0,"zero gain creates actual zero samples");
+        AllSamples(pcm.Render(0,4,double.NaN),0,"NaN gain creates silence");
+        AllSamples(pcm.Render(0,4,double.PositiveInfinity),0,"infinite gain creates silence");
+        AllSamples(pcm.Render(0,4,-1),0,"negative gain creates silence");
+        Check(BitConverter.ToInt16(pcm.Render(0,4,2),0)==20000,"gain cannot exceed unity");
+        var eight=PcmWaveData.Load(Wave(folder,"pcm8",1,8,1,new byte[]{0,128,255}));
+        Check(eight.Samples[0]==-32768 && eight.Samples[1]==0 && eight.Samples[2]==32512,"unsigned PCM8 and odd chunk padding");
+        var twentyFour=PcmWaveData.Load(Wave(folder,"pcm24",1,24,1,new byte[]{0,0,128,0,0,0,255,255,127}));
+        Check(twentyFour.Samples[0]==-32768 && twentyFour.Samples[1]==0 && twentyFour.Samples[2]==32767,"PCM24 sign and range");
+        byte[] wide=new byte[12]; Array.Copy(BitConverter.GetBytes(int.MinValue),0,wide,0,4); Array.Copy(BitConverter.GetBytes(int.MaxValue),0,wide,8,4);
+        var thirtyTwo=PcmWaveData.Load(Wave(folder,"pcm32",1,32,1,wide));
+        Check(thirtyTwo.Samples[0]==-32768 && thirtyTwo.Samples[2]==32767,"PCM32 sign and range");
+        float[] floating={-.5f,.5f,float.NaN,float.PositiveInfinity,2f}; byte[] floats=new byte[floating.Length*4];
+        for(int i=0;i<floating.Length;i++) Array.Copy(BitConverter.GetBytes(floating[i]),0,floats,i*4,4);
+        var ieee=PcmWaveData.Load(Wave(folder,"float",3,32,1,floats));
+        Check(ieee.Samples[0]==-16384 && ieee.Samples[1]==16384 && ieee.Samples[2]==0 && ieee.Samples[3]==0 && ieee.Samples[4]==32767,"float WAV clips safely and silences invalid samples");
+        var stereo=PcmWaveData.Load(Wave(folder,"stereo",1,16,2,Int16(20000,-12000,4000,-4000),true));
+        Check(stereo.Frames==2 && stereo.Channels==2,"extensible PCM stereo format");
+        Check(BitConverter.ToInt16(stereo.Render(0,1,.1),0)==2000 && BitConverter.ToInt16(stereo.Render(0,1,.1),2)==-1200,"same gain applies independently to both channels");
+        bool rejected=false;
+        try { PcmWaveData.Load(Wave(folder,"compressed",6,8,1,new byte[]{1,2})); } catch(IOException) { rejected=true; }
+        Check(rejected,"unsupported compression is rejected before playback");
+        string truncated=Wave(folder,"truncated",1,16,1,Int16(1234));
+        using(var stream=File.OpenWrite(truncated)) stream.SetLength(43);
+        rejected=false; try { PcmWaveData.Load(truncated); } catch(IOException) { rejected=true; }
+        Check(rejected,"truncated RIFF is rejected before playback");
+    }
+    static void BufferedGain(string folder) {
+        var samples=new short[48000]; for(int i=0;i<samples.Length;i++) samples[i]=20000;
+        string a=Wave(folder,"non-silent-a",1,16,1,Int16(samples));
+        for(int i=0;i<samples.Length;i++) samples[i]=-16000;
+        string b=Wave(folder,"non-silent-b",1,16,1,Int16(samples));
+        var devices=new List<Device>();
+        Func<IAudioOutput> factory=delegate { return new PcmAudioOutput(delegate(PcmWaveData data) { var d=new Device(); devices.Add(d); return d; }); };
+        var settings=new Settings { Volume=.08 };
+        using(var audio=new AudioPlayback(settings,factory)) {
+            audio.Play(a); var first=devices[0]; WaitFor(()=>first.Count==3,"first PCM buffers queued");
+            for(int i=0;i<3;i++) AllSamples(first.At(i),1600,"first-play output bytes have 8 percent gain / "+i);
+            audio.Play(a); var repeat=devices[1]; WaitFor(()=>repeat.Count==3,"repeat PCM buffers queued");
+            Check(first.Closed,"replay resets and closes prior native queue");
+            for(int i=0;i<3;i++) AllSamples(repeat.At(i),1600,"repeat output bytes match first-play gain / "+i);
+            audio.Play(b); var second=devices[2]; WaitFor(()=>second.Count==3,"different voice buffers queued");
+            Check(repeat.Closed,"switch closes previous queue before new voice");
+            for(int i=0;i<3;i++) AllSamples(second.At(i),-1280,"different voice starts at 8 percent gain / "+i);
+            settings.Volume=.03; audio.ApplyVolume(); second.Complete(); WaitFor(()=>second.Count==6,"live volume refills next bounded queue");
+            for(int i=3;i<6;i++) AllSamples(second.At(i),-480,"live slider scales submitted audio bytes / "+i);
+            settings.Muted=true; audio.ApplyVolume(); second.Complete(); WaitFor(()=>second.Count==9,"mute refills next queue");
+            for(int i=6;i<9;i++) AllSamples(second.At(i),0,"mute submits actual silence / "+i);
+            settings.Muted=false; settings.Volume=.13; audio.ApplyVolume(); second.Complete(); WaitFor(()=>second.Count==12,"unmute refills next queue");
+            for(int i=9;i<12;i++) AllSamples(second.At(i),-2080,"unmute uses latest volume / "+i);
+            settings.Volume=0; audio.ApplyVolume(); second.Complete(); WaitFor(()=>second.Count==15,"zero volume refills next queue");
+            for(int i=12;i<15;i++) AllSamples(second.At(i),0,"zero slider submits actual silence / "+i);
+            audio.Stop(); int stopped=second.Count; Thread.Sleep(80);
+            Check(second.Closed && second.Count==stopped,"stop drains/resets device and no later bytes are submitted");
+            settings.Volume=.08;
+            for(int i=0;i<12;i++) audio.Play(i%2==0 ? a : b);
+            var last=devices[devices.Count-1]; WaitFor(()=>last.Count==3,"rapid switch final voice queued");
+            for(int i=0;i<devices.Count-1;i++) Check(devices[i].Closed,"rapid switching closes earlier native output / "+i);
+            audio.Dispose(); Check(last.Closed,"dispose closes current native output");
+        }
+        using(var failing=new AudioPlayback(settings,delegate { return new PcmAudioOutput(delegate(PcmWaveData data) { throw new IOException("no audio device"); }); })) {
+            failing.Play(a); Check(failing.LastError=="no audio device" && failing.CurrentOutput==null,"device-open failure is reported and releases output");
         }
     }
     static void PumpUntil(Func<bool> condition,string label) {
@@ -124,53 +218,24 @@ class AudioTests
         timer.Start(); Dispatcher.PushFrame(frame); timer.Stop();
         Check(condition(),label);
     }
-    static bool RealWpf(string folder) {
-        // WPF needs an audio renderer even for a silent WAV. Hosted Windows
-        // machines can have no output devices; all simulated tests still run.
-        if(waveOutGetNumDevs()==0) {
-            Console.WriteLine("SKIP: real WPF playback (Windows reports no audio output devices)");
-            return false;
-        }
-        string a=Path.Combine(folder,"silent-a.wav"), b=Path.Combine(folder,"silent-b.wav");
-        Silence(a); Silence(b);
-        var settings=new Settings { Volume=.08 };
-        settings.Sounds[0]=a; settings.Sounds[1]=b;
+    static bool RealDevice(string folder) {
+        if(WaveOutDevice.waveOutGetNumDevs()==0) { Console.WriteLine("SKIP: native PCM device check (Windows reports no audio output devices)"); return false; }
+        string a=Wave(folder,"silent-device-a",1,16,1,new byte[48000]),b=Wave(folder,"silent-device-b",3,32,2,new byte[48000*4]);
+        var settings=new Settings { Volume=.08 }; settings.Sounds[0]=a; settings.Sounds[1]=b;
         using(var audio=new AudioService(settings,Path.Combine(folder,"tones"),new VoicePackLibrary(Path.Combine(folder,"no-packs")))) {
-            audio.Play(0); var first=audio.CurrentPlayer;
-            Check(first!=null && first.IsMuted,"real WPF file starts muted");
-            bool opened=false; first.MediaOpened+=delegate { opened=true; };
-            settings.Volume=.04; audio.ApplyVolume();
-            PumpUntil(()=>opened || audio.LastError!=null,"real WPF opened first WAV");
-            Check(audio.LastError==null && !first.IsMuted && Near(first.Volume,.04),"real WPF open applies latest volume before playback; LastError="+(audio.LastError ?? "<none>"));
+            for(int i=0;i<8;i++) {
+                audio.Play(i%2); Check(audio.LastError==null && audio.CurrentOutput!=null,"native PCM start / "+i);
+                DateTime until=DateTime.UtcNow.AddMilliseconds(45);
+                PumpUntil(()=>DateTime.UtcNow>=until,"native PCM buffers processed / "+i);
+                settings.Volume=.04; audio.ApplyVolume(); Check(Near(audio.CurrentOutput.Volume,.04),"native PCM live gain / "+i);
+                settings.Volume=0; audio.ApplyVolume(); Check(audio.CurrentOutput.IsMuted,"native PCM zero / "+i);
+                settings.Volume=.08; audio.ApplyVolume();
+                audio.Stop(); Check(audio.LastError==null,"native PCM stop releases buffers without driver errors / "+i);
+            }
             audio.Play(0);
-            Check(object.ReferenceEquals(first,audio.CurrentPlayer) && Near(first.Volume,.04),"real WPF repeat retains gain and player");
-            audio.Play(1); var second=audio.CurrentPlayer;
-            Check(!object.ReferenceEquals(first,second) && second.IsMuted,"real WPF new file gets separate muted output");
-            opened=false; second.MediaOpened+=delegate { opened=true; };
-            PumpUntil(()=>opened || audio.LastError!=null,"real WPF opened second WAV");
-            Check(audio.LastError==null && !second.IsMuted && Near(second.Volume,.04),"real WPF new file starts at chosen gain; LastError="+(audio.LastError ?? "<none>"));
-            audio.Play(1);
-            Check(Near(second.Volume,.04),"real WPF repeat second file retains gain");
-            settings.Volume=.01; audio.ApplyVolume();
-            Check(Near(second.Volume,.01),"real WPF live slider changes gain");
-            settings.Volume=0; audio.ApplyVolume();
-            Check(second.Volume==0 && second.IsMuted,"real WPF zero volume is silent");
-            settings.Volume=.08;
-            audio.Play(0); var pending=audio.CurrentPlayer;
-            audio.Stop();
-            Check(audio.CurrentPlayer==null && pending.Source==null,"real WPF stop closes and releases pending output");
-            // Drain native callbacks, including a possible late MediaOpened. A stopped
-            // graph may expose a small decoder timestamp, so test the cancellation
-            // contract directly: it stays closed and cannot be reattached. WPF Close
-            // resets IsMuted to its default, so Source is the resource-lifetime check.
-            DateTime observeUntil=DateTime.UtcNow.AddMilliseconds(400);
-            PumpUntil(()=>DateTime.UtcNow>=observeUntil,"real WPF cancelled load callback observation completes");
-            Check(audio.LastError==null && audio.CurrentPlayer==null && pending.Source==null,"real WPF late callbacks cannot revive a cancelled load");
-            audio.Play(0); var retry=audio.CurrentPlayer;
-            Check(retry!=null && !object.ReferenceEquals(pending,retry) && retry.IsMuted,"real WPF replay after cancelled load creates a fresh muted output");
-            opened=false; retry.MediaOpened+=delegate { opened=true; };
-            PumpUntil(()=>opened || audio.LastError!=null,"real WPF cancelled file can reopen");
-            Check(audio.LastError==null && !retry.IsMuted && Near(retry.Volume,.08),"real WPF replay after cancellation uses chosen gain; LastError="+(audio.LastError ?? "<none>"));
+            DateTime completed=DateTime.UtcNow.AddMilliseconds(650);
+            PumpUntil(()=>DateTime.UtcNow>=completed,"native PCM reaches end of WAV");
+            Check(audio.LastError==null,"native PCM natural completion releases queued buffers");
         }
         return true;
     }
@@ -179,9 +244,9 @@ class AudioTests
         try {
             string folder=Path.Combine(Path.GetFullPath(args[0]),Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
-            Lifecycle(folder);
-            bool realWpf=RealWpf(folder);
-            Console.WriteLine("PASS: "+checks+" audio checks (first/repeat gain, rapid switching, cancellation, live volume; real WPF "+(realWpf ? "passed" : "skipped: no output device")+")");
+            Lifecycle(folder); Formats(folder); BufferedGain(folder);
+            bool real=RealDevice(folder);
+            Console.WriteLine("PASS: "+checks+" audio checks (PCM output bytes, first/repeat/switch gain, formats, live volume, mute, cancellation; native device "+(real ? "passed" : "skipped: no output device")+")");
             return 0;
         } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }

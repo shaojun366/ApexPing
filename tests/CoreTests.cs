@@ -114,7 +114,7 @@ class CoreTests
             string large=Path.Combine(folder,"large.wav"); using(var stream=File.Create(large)) stream.SetLength(10*1024*1024+1);
             bool rejected=false; try { store.Import(large,"sounds"); } catch(IOException) { rejected=true; }
             Check(rejected,"oversize asset rejected");
-            string legacyFolder=Path.Combine(folder,"ApexPin"), renamedFolder=Path.Combine(folder,"ApexPing");
+            string legacyFolder=Path.Combine(folder,"EarlierInstall"), renamedFolder=Path.Combine(folder,"CurrentInstall");
             var legacyStore=new SettingsStore(legacyFolder);
             var legacySettings=new Settings { Volume=.27,Duration=3.46,EmoteTrigger="F9" };
             legacySettings.EmoteImages[0]=legacyStore.Import(asset,"images");
@@ -132,6 +132,62 @@ class CoreTests
             Check(File.ReadAllText(legacyStore.FilePath)==originalJson && File.Exists(legacySettings.EmoteImages[0]),"legacy data retained");
             migrated.Volume=.81; renamedStore.Save(migrated); SettingsStore.MigrateLegacy(legacyFolder,renamedFolder);
             Check(renamedStore.Load().Volume==.81,"migration never overwrites new settings");
+            var recentStore=new SettingsStore(Path.Combine(folder,"restore-recent"));
+            var oldNameStore=new SettingsStore(Path.Combine(folder,"restore-same-name"));
+            var recent=new Settings { Volume=.0834,VoicePackId="madmaggie",PetAppearance="sticker",PetSkinId="samurai",PetFollowCursor=true };
+            recent.EmoteImages[0]=recentStore.Import(asset,"images");
+            recent.Sounds[0]=recentStore.Import(asset,"sounds"); recent.EmoteImages[1]=asset;
+            recentStore.Save(recent);
+            oldNameStore.Save(new Settings { Volume=.45,PetEnabled=false });
+            string oldNameJson=File.ReadAllText(oldNameStore.FilePath),recentJson=File.ReadAllText(recentStore.FilePath);
+            string collisionFolder=Path.Combine(oldNameStore.DirectoryPath,"images"); Directory.CreateDirectory(collisionFolder);
+            string collision=Path.Combine(collisionFolder,Path.GetFileName(recent.EmoteImages[0])); File.WriteAllBytes(collision,new byte[]{9,8,7});
+            SettingsStore.RestoreProductName(recentStore.DirectoryPath,oldNameStore.DirectoryPath);
+            var restored=oldNameStore.Load();
+            Check(restored.NameMigrationVersion==1 && restored.Volume==.0834 && restored.VoicePackId=="madmaggie","restored name prefers current settings over ancient same-name installation");
+            Check(restored.PetAppearance=="sticker" && restored.PetSkinId=="samurai" && restored.PetFollowCursor,"restored name preserves pet preferences");
+            Check(restored.EmoteImages[0].StartsWith(oldNameStore.DirectoryPath) && File.ReadAllBytes(restored.EmoteImages[0]).SequenceEqual(new byte[]{1,2,3}),"restored name copies and rebases images");
+            Check(restored.Sounds[0].StartsWith(oldNameStore.DirectoryPath) && File.ReadAllBytes(restored.Sounds[0]).SequenceEqual(new byte[]{1,2,3}),"restored name copies and rebases sounds");
+            Check(restored.EmoteImages[1]==asset,"restored name preserves external paths");
+            Check(File.ReadAllBytes(collision).SequenceEqual(new byte[]{9,8,7}),"restored name does not overwrite destination assets with matching names");
+            Check(File.ReadAllText(recentStore.FilePath)==recentJson && File.Exists(recent.EmoteImages[0]) && File.Exists(recent.Sounds[0]),"restored name retains source config and assets");
+            var restoreBackups=Directory.GetFiles(oldNameStore.DirectoryPath,"settings.before-name-restore-*.json");
+            Check(restoreBackups.Length==1 && File.ReadAllText(restoreBackups[0])==oldNameJson,"restored name preserves the old target config byte-for-byte");
+            restored.Volume=.26; oldNameStore.Save(restored); recent.Volume=.92; recentStore.Save(recent);
+            SettingsStore.RestoreProductName(recentStore.DirectoryPath,oldNameStore.DirectoryPath);
+            Check(oldNameStore.Load().Volume==.26 && Directory.GetFiles(oldNameStore.DirectoryPath,"settings.before-name-restore-*.json").Length==1,"restored name completion flag prevents repeated overwrites");
+
+            var badSource=new SettingsStore(Path.Combine(folder,"restore-bad-source"));
+            var goodTarget=new SettingsStore(Path.Combine(folder,"restore-good-target"));
+            goodTarget.Save(new Settings { Volume=.19 }); string goodTargetJson=File.ReadAllText(goodTarget.FilePath);
+            foreach(string invalid in new [] { "{broken","null" }) {
+                File.WriteAllText(badSource.FilePath,invalid);
+                SettingsStore.RestoreProductName(badSource.DirectoryPath,goodTarget.DirectoryPath);
+                Check(File.ReadAllText(goodTarget.FilePath)==goodTargetJson && File.ReadAllText(badSource.FilePath)==invalid,"damaged source never replaces good target or alters source");
+            }
+            badSource.Save(new Settings { Volume=.12 });
+            SettingsStore.RestoreProductName(badSource.DirectoryPath,goodTarget.DirectoryPath);
+            Check(goodTarget.Load().Volume==.12 && goodTarget.Load().NameMigrationVersion==1,"repaired source can retry an unfinished migration");
+
+            var retrySource=new SettingsStore(Path.Combine(folder,"restore-retry-source"));
+            var retryTarget=new SettingsStore(Path.Combine(folder,"restore-retry-target"));
+            var retrySettings=new Settings { Volume=.21 }; retrySettings.Sounds[0]=retrySource.Import(asset,"sounds"); retrySource.Save(retrySettings);
+            retryTarget.Save(new Settings { Volume=.43 }); string retryOriginal=File.ReadAllText(retryTarget.FilePath);
+            bool copyFailed=false;
+            using(var locked=new FileStream(retrySettings.Sounds[0],FileMode.Open,FileAccess.Read,FileShare.None)) {
+                try { SettingsStore.RestoreProductName(retrySource.DirectoryPath,retryTarget.DirectoryPath); } catch(IOException) { copyFailed=true; }
+            }
+            Check(copyFailed && File.ReadAllText(retryTarget.FilePath)==retryOriginal && retryTarget.Load().NameMigrationVersion==0,"asset failure leaves target config and completion flag unchanged");
+            SettingsStore.RestoreProductName(retrySource.DirectoryPath,retryTarget.DirectoryPath);
+            Check(retryTarget.Load().Volume==.21 && retryTarget.Load().NameMigrationVersion==1 && File.Exists(retryTarget.Load().Sounds[0]),"asset copy failure can retry safely");
+
+            string freshTarget=Path.Combine(folder,"restore-new-install"), absentSource=Path.Combine(folder,"restore-absent-source");
+            SettingsStore.RestoreProductName(absentSource,freshTarget);
+            var freshStore=new SettingsStore(freshTarget);
+            Check(freshStore.Load().NameMigrationVersion==1,"fresh installation records migration completion");
+            new SettingsStore(absentSource).Save(new Settings { Volume=.88 });
+            SettingsStore.RestoreProductName(absentSource,freshTarget);
+            Check(freshStore.Load().Volume==.45,"fresh installation cannot be overwritten by legacy settings arriving later");
             Console.WriteLine("PASS: "+checks+" core checks (geometry, gestures, settings recovery, persistence, imports)"); return 0;
         } catch(Exception ex) { Console.Error.WriteLine(ex); return 1; }
     }
